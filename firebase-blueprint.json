@@ -1,0 +1,449 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account metadata and soundboard preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "defaultBoardId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "masterVolume": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "masterVolume", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public creator identity storing only a non-PII nickname and optional short bio.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_.\\- ]+$"
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "followersCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "createdAt", "updatedAt"]
+    },
+    "Soundboard": {
+      "title": "Soundboard",
+      "description": "A user-owned collection/board of customizable audio pads, optionally published to the community.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "order": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "authorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "padCount": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["meme", "gaming", "voice", "sfx", "music", "reaction", "anime", "other"]
+        },
+        "tags": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "order", "createdAt", "updatedAt"]
+    },
+    "SoundPad": {
+      "title": "SoundPad",
+      "description": "A customizable clickable button on a soundboard linked to an extracted audio clip.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boardId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "audioBlobId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "color": {
+          "type": "string",
+          "enum": ["amber", "coral", "emerald", "cyan", "indigo", "violet", "rose", "slate"]
+        },
+        "icon": {
+          "type": "string",
+          "enum": ["volume", "zap", "bell", "mic", "music", "flame", "laugh", "clap", "star", "radio"]
+        },
+        "emoji": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "imageDataUrl": {
+          "type": "string",
+          "maxLength": 65000,
+          "pattern": "^data:image/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$"
+        },
+        "hotkey": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "volume": {
+          "type": "number"
+        },
+        "playbackMode": {
+          "type": "string",
+          "enum": ["pause", "restart", "toggle", "overlap"]
+        },
+        "loop": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["youtube", "upload"]
+        },
+        "youtubeVideoId": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "sourceTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "startSec": {
+          "type": "number"
+        },
+        "endSec": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "waveformPeaks": {
+          "type": "array"
+        },
+        "playCount": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "authorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "enum": ["meme", "gaming", "voice", "sfx", "music", "reaction", "anime", "other"]
+        },
+        "tags": {
+          "type": "array"
+        },
+        "lastPlayedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "boardId",
+        "audioBlobId",
+        "label",
+        "color",
+        "icon",
+        "hotkey",
+        "volume",
+        "playbackMode",
+        "loop",
+        "order",
+        "sourceType",
+        "sourceTitle",
+        "startSec",
+        "endSec",
+        "durationSec",
+        "waveformPeaks",
+        "playCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AudioBlob": {
+      "title": "AudioBlob",
+      "description": "Trimmed audio clip stored as raw bytes for cross-device and public board playback.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["audio/mpeg", "audio/webm", "audio/ogg", "audio/mp4", "audio/wav"]
+        },
+        "byteSize": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "audioBytes": {
+          "type": "string",
+          "format": "byte"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "mimeType", "byteSize", "durationSec", "audioBytes", "createdAt"]
+    },
+    "BoardLike": {
+      "title": "BoardLike",
+      "description": "Unique like record per user and public soundboard.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "boardId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "boardId", "createdAt"]
+    },
+    "CreatorFollow": {
+      "title": "CreatorFollow",
+      "description": "Follow relationship between a signed-in user and a public creator profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_.\\- ]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "creatorId", "createdAt"]
+    },
+    "PadFavorite": {
+      "title": "PadFavorite",
+      "description": "Saved favorite marker linking a signed-in user to a personal or public sound pad.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "padId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "padId", "createdAt"]
+    },
+    "DeviceSession": {
+      "title": "DeviceSession",
+      "description": "Connected browser/device session linked to the user's account for multi-device management.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["desktop", "mobile", "tablet"]
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "os": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "deviceId", "deviceName", "deviceType", "browser", "os", "lastActiveAt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and soundboard preferences owned strictly by userId."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public creator nickname and bio isolated from user email/real name PII."
+    },
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Soundboard" },
+      "description": "User-owned soundboards, optionally flagged public for community discovery."
+    },
+    "/pads/{padId}": {
+      "schema": { "$ref": "#/entities/SoundPad" },
+      "description": "Customizable clickable soundboard pads linked to a board and an audio blob."
+    },
+    "/audioBlobs/{blobId}": {
+      "schema": { "$ref": "#/entities/AudioBlob" },
+      "description": "Extracted audio binary clips owned by the user; readable by signed-in users when marked public."
+    },
+    "/boardLikes/{likeId}": {
+      "schema": { "$ref": "#/entities/BoardLike" },
+      "description": "Like records per signed-in user and public soundboard."
+    },
+    "/creatorFollows/{followId}": {
+      "schema": { "$ref": "#/entities/CreatorFollow" },
+      "description": "Follow relationships between users and public creators."
+    },
+    "/padFavorites/{favId}": {
+      "schema": { "$ref": "#/entities/PadFavorite" },
+      "description": "User-favorited personal or public sound pads synced across devices."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceSession" },
+      "description": "Connected user devices supporting remote disconnect."
+    }
+  }
+}

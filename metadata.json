@@ -1,0 +1,6 @@
+{
+  "name": "HikaSound",
+  "description": "Soundboard browser con estrattore audio da YouTube, registrazione dal microfono, gestione multi-dispositivo e Naughty Mode.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,450 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidNickname(nick) {
+      return nick is string && nick.size() >= 2 && nick.size() <= 32 && nick.matches('^[a-zA-Z0-9_.\\- ]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in ['meme', 'gaming', 'voice', 'sfx', 'music', 'reaction', 'anime', 'other'];
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 5
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 24));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'masterVolume', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'defaultBoardId', 'masterVolume', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('defaultBoardId' in data) || isValidId(data.defaultBoardId))
+        && (data.masterVolume is int || data.masterVolume is float) && data.masterVolume >= 0 && data.masterVolume <= 1.5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'nickname', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nickname', 'bio', 'followersCount', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && isValidNickname(data.nickname)
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 140))
+        && (!('followersCount' in data) || ((data.followersCount is int || data.followersCount is float) && data.followersCount >= 0 && data.followersCount <= 100000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoundboard(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'order', 'isPublic', 'description',
+          'authorNickname', 'likesCount', 'padCount', 'category', 'tags',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && (data.order is int || data.order is float) && data.order >= 0 && data.order <= 10000
+        && (!('isPublic' in data) || data.isPublic is bool)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 180))
+        && (!('authorNickname' in data) || isValidNickname(data.authorNickname))
+        && (!('likesCount' in data) || ((data.likesCount is int || data.likesCount is float) && data.likesCount >= 0 && data.likesCount <= 100000000))
+        && (!('padCount' in data) || ((data.padCount is int || data.padCount is float) && data.padCount >= 0 && data.padCount <= 1000))
+        && (!('category' in data) || isValidCategory(data.category))
+        && (!('tags' in data) || isValidTags(data.tags))
+        && (!('isPublic' in data && data.isPublic == true) || ('authorNickname' in data && isValidNickname(data.authorNickname)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoundPad(data) {
+      return data.keys().hasAll([
+          'ownerId', 'boardId', 'audioBlobId', 'label', 'color', 'icon',
+          'hotkey', 'volume', 'playbackMode', 'loop', 'order', 'sourceType',
+          'sourceTitle', 'startSec', 'endSec', 'durationSec', 'waveformPeaks',
+          'playCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'boardId', 'audioBlobId', 'label', 'color', 'icon',
+          'emoji', 'imageDataUrl',
+          'hotkey', 'volume', 'playbackMode', 'loop', 'order', 'sourceType',
+          'youtubeVideoId', 'sourceTitle', 'startSec', 'endSec', 'durationSec',
+          'waveformPeaks', 'playCount', 'isPublic', 'authorNickname',
+          'category', 'tags', 'lastPlayedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && isValidId(data.boardId)
+        && isValidId(data.audioBlobId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.color is string && data.color in ['amber', 'coral', 'emerald', 'cyan', 'indigo', 'violet', 'rose', 'slate']
+        && data.icon is string && data.icon in ['volume', 'zap', 'bell', 'mic', 'music', 'flame', 'laugh', 'clap', 'star', 'radio']
+        && (!('emoji' in data) || (data.emoji is string && data.emoji.size() >= 1 && data.emoji.size() <= 16))
+        && (!('imageDataUrl' in data) || (data.imageDataUrl is string && data.imageDataUrl.size() <= 65000 && data.imageDataUrl.matches('^data:image/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/=]+$')))
+        && data.hotkey is string && data.hotkey.size() <= 12
+        && (data.volume is int || data.volume is float) && data.volume >= 0 && data.volume <= 1.5
+        && data.playbackMode is string && data.playbackMode in ['pause', 'restart', 'toggle', 'overlap']
+        && data.loop is bool
+        && (data.order is int || data.order is float) && data.order >= 0 && data.order <= 100000
+        && data.sourceType is string && data.sourceType in ['youtube', 'upload']
+        && (!('youtubeVideoId' in data) || (data.youtubeVideoId is string && data.youtubeVideoId.size() <= 20))
+        && data.sourceTitle is string && data.sourceTitle.size() <= 200
+        && (data.startSec is int || data.startSec is float) && data.startSec >= 0 && data.startSec <= 86400
+        && (data.endSec is int || data.endSec is float) && data.endSec > data.startSec && data.endSec <= 86400
+        && (data.durationSec is int || data.durationSec is float) && data.durationSec > 0 && data.durationSec <= 65
+        && data.waveformPeaks is list && data.waveformPeaks.size() >= 1 && data.waveformPeaks.size() <= 64
+        && (data.waveformPeaks[0] is int || data.waveformPeaks[0] is float)
+        && (data.playCount is int || data.playCount is float) && data.playCount >= 0 && data.playCount <= 100000000
+        && (!('isPublic' in data) || data.isPublic is bool)
+        && (!('authorNickname' in data) || isValidNickname(data.authorNickname))
+        && (!('category' in data) || isValidCategory(data.category))
+        && (!('tags' in data) || isValidTags(data.tags))
+        && (!('lastPlayedAt' in data) || data.lastPlayedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAudioBlob(data) {
+      return data.keys().hasAll(['ownerId', 'mimeType', 'byteSize', 'durationSec', 'audioBytes', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'mimeType', 'byteSize', 'durationSec', 'audioBytes', 'isPublic', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.mimeType is string && data.mimeType in ['audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/mp4', 'audio/wav']
+        && (data.byteSize is int || data.byteSize is float) && data.byteSize > 0 && data.byteSize <= 750000
+        && (data.durationSec is int || data.durationSec is float) && data.durationSec > 0 && data.durationSec <= 65
+        && data.audioBytes is bytes && data.audioBytes.size() > 0 && data.audioBytes.size() <= 750000
+        && (!('isPublic' in data) || data.isPublic is bool)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBoardLike(data, likeId) {
+      return data.keys().hasAll(['ownerId', 'boardId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'boardId', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && isValidId(data.boardId)
+        && likeId == data.boardId + '_' + request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCreatorFollow(data, followId) {
+      return data.keys().hasAll(['ownerId', 'creatorId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'creatorId', 'creatorNickname', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.creatorId is string && isValidId(data.creatorId) && data.creatorId != request.auth.uid
+        && (!('creatorNickname' in data) || isValidNickname(data.creatorNickname))
+        && followId == request.auth.uid + '_' + data.creatorId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPadFavorite(data, favId) {
+      return data.keys().hasAll(['ownerId', 'padId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'padId', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.padId is string && isValidId(data.padId)
+        && favId == data.padId + '_' + request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDevice(data, deviceId) {
+      return data.keys().hasAll(['ownerId', 'deviceId', 'deviceName', 'deviceType', 'browser', 'os', 'lastActiveAt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'deviceId', 'deviceName', 'deviceType', 'browser', 'os', 'lastActiveAt', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.deviceId is string && data.deviceId == deviceId && isValidId(data.deviceId)
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80
+        && data.deviceType is string && data.deviceType in ['desktop', 'mobile', 'tablet']
+        && data.browser is string && data.browser.size() >= 1 && data.browser.size() <= 40
+        && data.os is string && data.os.size() >= 1 && data.os.size() <= 40
+        && data.lastActiveAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultBoardId', 'masterVolume', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /publicProfiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidPublicProfile(incoming(), userId)
+        && (!('followersCount' in incoming()) || incoming().followersCount == 0)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'bio', 'updatedAt'])
+          ) || (
+            request.auth.uid != userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'updatedAt'])
+            && (
+              (
+                !exists(/databases/$(database)/documents/creatorFollows/$(request.auth.uid + '_' + userId))
+                && existsAfter(/databases/$(database)/documents/creatorFollows/$(request.auth.uid + '_' + userId))
+                && (
+                  ('followersCount' in existing() && incoming().followersCount == existing().followersCount + 1) ||
+                  (!('followersCount' in existing()) && incoming().followersCount == 1)
+                )
+              ) || (
+                exists(/databases/$(database)/documents/creatorFollows/$(request.auth.uid + '_' + userId))
+                && !existsAfter(/databases/$(database)/documents/creatorFollows/$(request.auth.uid + '_' + userId))
+                && ('followersCount' in existing() && existing().followersCount >= 1 && incoming().followersCount == existing().followersCount - 1)
+              )
+            )
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /boards/{boardId} {
+      allow get: if isSignedIn() && isValidId(boardId) && (
+        existing().ownerId == request.auth.uid ||
+        ('isPublic' in existing() && existing().isPublic == true)
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        ('isPublic' in existing() && existing().isPublic == true)
+      );
+      allow create: if isVerified() && isValidId(boardId)
+        && incoming().ownerId == request.auth.uid
+        && isValidSoundboard(incoming())
+        && (!('likesCount' in incoming()) || incoming().likesCount == 0)
+        && (!('isPublic' in incoming() && incoming().isPublic == true) || exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(boardId)
+        && isValidSoundboard(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'order', 'isPublic', 'description', 'authorNickname', 'padCount', 'category', 'tags', 'updatedAt'])
+            && (!('isPublic' in incoming() && incoming().isPublic == true) || exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)))
+          ) || (
+            'isPublic' in existing() && existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && (
+              (
+                !exists(/databases/$(database)/documents/boardLikes/$(boardId + '_' + request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/boardLikes/$(boardId + '_' + request.auth.uid))
+                && (
+                  ('likesCount' in existing() && incoming().likesCount == existing().likesCount + 1) ||
+                  (!('likesCount' in existing()) && incoming().likesCount == 1)
+                )
+              ) || (
+                exists(/databases/$(database)/documents/boardLikes/$(boardId + '_' + request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/boardLikes/$(boardId + '_' + request.auth.uid))
+                && ('likesCount' in existing() && existing().likesCount >= 1 && incoming().likesCount == existing().likesCount - 1)
+              )
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(boardId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /pads/{padId} {
+      allow get: if isSignedIn() && isValidId(padId) && (
+        existing().ownerId == request.auth.uid ||
+        ('isPublic' in existing() && existing().isPublic == true)
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        ('isPublic' in existing() && existing().isPublic == true)
+      );
+      allow create: if isVerified() && isValidId(padId)
+        && incoming().ownerId == request.auth.uid
+        && isValidSoundPad(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/boards/$(incoming().boardId))
+        && get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.ownerId == request.auth.uid
+        && exists(/databases/$(database)/documents/audioBlobs/$(incoming().audioBlobId))
+        && get(/databases/$(database)/documents/audioBlobs/$(incoming().audioBlobId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified() && isValidId(padId)
+        && isValidSoundPad(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().audioBlobId == existing().audioBlobId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['boardId', 'label', 'color', 'icon', 'emoji', 'imageDataUrl', 'hotkey', 'volume', 'playbackMode', 'loop', 'order', 'isPublic', 'authorNickname', 'category', 'tags', 'updatedAt'])
+            && exists(/databases/$(database)/documents/boards/$(incoming().boardId))
+            && get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.ownerId == request.auth.uid
+          ) || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playCount', 'lastPlayedAt', 'updatedAt'])
+            && incoming().playCount == existing().playCount + 1
+            && incoming().lastPlayedAt == request.time
+          ) || (
+            'isPublic' in existing() && existing().isPublic == true
+            && incoming().boardId == existing().boardId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playCount', 'lastPlayedAt', 'updatedAt'])
+            && incoming().playCount == existing().playCount + 1
+            && incoming().lastPlayedAt == request.time
+          )
+        );
+      allow delete: if isVerified() && isValidId(padId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /audioBlobs/{blobId} {
+      allow get: if isSignedIn() && isValidId(blobId) && (
+        existing().ownerId == request.auth.uid ||
+        ('isPublic' in existing() && existing().isPublic == true)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(blobId)
+        && isValidAudioBlob(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(blobId)
+        && existing().ownerId == request.auth.uid
+        && isValidAudioBlob(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().mimeType == existing().mimeType
+        && incoming().byteSize == existing().byteSize
+        && incoming().durationSec == existing().durationSec
+        && incoming().audioBytes == existing().audioBytes
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPublic']);
+      allow delete: if isVerified() && isValidId(blobId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /boardLikes/{likeId} {
+      allow get: if isSignedIn() && isValidId(likeId) && (
+        (resource == null && likeId.matches('^.+_' + request.auth.uid + '$')) ||
+        (resource != null && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(likeId)
+        && isValidBoardLike(incoming(), likeId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/boards/$(incoming().boardId))
+        && 'isPublic' in get(/databases/$(database)/documents/boards/$(incoming().boardId)).data
+        && get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.isPublic == true
+        && existsAfter(/databases/$(database)/documents/boards/$(incoming().boardId))
+        && (
+          ('likesCount' in get(/databases/$(database)/documents/boards/$(incoming().boardId)).data
+            && getAfter(/databases/$(database)/documents/boards/$(incoming().boardId)).data.likesCount == get(/databases/$(database)/documents/boards/$(incoming().boardId)).data.likesCount + 1) ||
+          (!('likesCount' in get(/databases/$(database)/documents/boards/$(incoming().boardId)).data)
+            && getAfter(/databases/$(database)/documents/boards/$(incoming().boardId)).data.likesCount == 1)
+        );
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(likeId)
+        && existing().ownerId == request.auth.uid
+        && exists(/databases/$(database)/documents/boards/$(existing().boardId))
+        && 'likesCount' in get(/databases/$(database)/documents/boards/$(existing().boardId)).data
+        && getAfter(/databases/$(database)/documents/boards/$(existing().boardId)).data.likesCount == get(/databases/$(database)/documents/boards/$(existing().boardId)).data.likesCount - 1;
+    }
+
+    match /creatorFollows/{followId} {
+      allow get: if isSignedIn() && isValidId(followId) && (
+        (resource == null && followId.matches('^' + request.auth.uid + '_.+$')) ||
+        (resource != null && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(followId)
+        && isValidCreatorFollow(incoming(), followId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId))
+        && existsAfter(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId))
+        && (
+          ('followersCount' in get(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId)).data
+            && getAfter(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId)).data.followersCount == get(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId)).data.followersCount + 1) ||
+          (!('followersCount' in get(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId)).data)
+            && getAfter(/databases/$(database)/documents/publicProfiles/$(incoming().creatorId)).data.followersCount == 1)
+        );
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(followId)
+        && existing().ownerId == request.auth.uid
+        && exists(/databases/$(database)/documents/publicProfiles/$(existing().creatorId))
+        && 'followersCount' in get(/databases/$(database)/documents/publicProfiles/$(existing().creatorId)).data
+        && getAfter(/databases/$(database)/documents/publicProfiles/$(existing().creatorId)).data.followersCount == get(/databases/$(database)/documents/publicProfiles/$(existing().creatorId)).data.followersCount - 1;
+    }
+
+    match /padFavorites/{favId} {
+      allow get: if isSignedIn() && isValidId(favId) && (
+        (resource == null && favId.matches('^.+_' + request.auth.uid + '$')) ||
+        (resource != null && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(favId)
+        && isValidPadFavorite(incoming(), favId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/pads/$(incoming().padId))
+        && (
+          get(/databases/$(database)/documents/pads/$(incoming().padId)).data.ownerId == request.auth.uid ||
+          ('isPublic' in get(/databases/$(database)/documents/pads/$(incoming().padId)).data
+            && get(/databases/$(database)/documents/pads/$(incoming().padId)).data.isPublic == true)
+        );
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(favId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && (
+        (resource == null && deviceId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$')) ||
+        (resource != null && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(deviceId)
+        && deviceId.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$')
+        && isValidDevice(incoming(), deviceId)
+        && incoming().createdAt == request.time
+        && incoming().lastActiveAt == request.time;
+      allow update: if isVerified() && isValidId(deviceId)
+        && isValidDevice(incoming(), deviceId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastActiveAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'deviceType', 'browser', 'os', 'lastActiveAt']);
+      allow delete: if isVerified() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
