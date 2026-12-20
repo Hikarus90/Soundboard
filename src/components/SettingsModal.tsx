@@ -8,7 +8,6 @@ import {
   Play,
   Settings,
   ShieldCheck,
-  SlidersHorizontal,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -16,7 +15,6 @@ import { VALIDATION_LIMITS, type PublicProfile } from '../types/soundboard';
 import { useI18n } from '../lib/i18n';
 import {
   isTauriApp,
-  openWindowsSoundSettings,
   type DesktopPreferences,
   type GlobalHotkeyModifier,
 } from '../lib/tauriBridge';
@@ -199,6 +197,7 @@ export function SettingsModal({
               </div>
             </div>
 
+            {!inDesktop && (
             <div className="flex items-start justify-between gap-4 pt-1 border-t border-[#1E222D]">
               <div className="space-y-0.5">
                 <span className="text-xs font-semibold text-zinc-200 block">
@@ -239,6 +238,7 @@ export function SettingsModal({
                 />
               </button>
             </div>
+            )}
 
             <div className="space-y-2.5 pt-2 border-t border-[#1E222D]">
               <div className="flex items-start justify-between gap-4">
@@ -311,25 +311,16 @@ export function SettingsModal({
               )}
             </div>
 
+            {!inDesktop && (
             <div className="pt-2 border-t border-[#1E222D]">
-              {inDesktop ? (
-                <button
-                  type="button"
-                  onClick={() => void openWindowsSoundSettings()}
-                  className="h-9 px-3.5 rounded-lg border border-[#293042] bg-[#0B0D11] hover:bg-[#191D28] text-xs font-medium text-zinc-200 inline-flex items-center gap-2 cursor-pointer transition-colors"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#5865F2]" />
-                  {t('Apri impostazioni audio di Windows', 'Open Windows Sound settings')}
-                </button>
-              ) : (
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
                   {t(
                     'L’installer Windows (.exe / .msi) si genera automaticamente con GitHub Actions dopo il push del progetto oppure in locale su Windows con Tauri.',
                     'The Windows installer (.exe / .msi) builds automatically via GitHub Actions after pushing this project, or locally on Windows with Tauri.',
                   )}
                 </p>
-              )}
             </div>
+            )}
           </div>
 
           {/* Public Profile & Nickname Section */}

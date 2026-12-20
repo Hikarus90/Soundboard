@@ -104,6 +104,7 @@ export function DiscordConnectModal({
   onClose,
 }: DiscordConnectModalProps) {
   const { t } = useI18n();
+  const desktop = isTauriApp();
   const [activeTab, setActiveTab] = useState<DiscordTab>('routing');
   const platform = useMemo(() => detectClientPlatform(), []);
 
@@ -647,10 +648,12 @@ export function DiscordConnectModal({
                 {t('Collega Discord', 'Connect Discord')}
               </h2>
               <p className="text-xs text-zinc-400">
-                {t(
-                  'Usa i tuoi suoni senza driver in 1 clic oppure collegali in chiamata vocale',
-                  'Use your sounds driver-free in 1 click or route them live into voice chat',
-                )}
+                {desktop
+                  ? t('Fai sentire voce e suoni ai tuoi amici in chiamata', 'Let friends hear your voice and sounds in calls')
+                  : t(
+                      'Usa i tuoi suoni senza driver in 1 clic oppure collegali in chiamata vocale',
+                      'Use your sounds driver-free in 1 click or route them live into voice chat',
+                    )}
               </p>
             </div>
           </div>
@@ -665,8 +668,8 @@ export function DiscordConnectModal({
           </button>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="px-6 pt-4 shrink-0">
+        {/* Navigation Tabs (desktop: only the automatic setup, no tabs) */}
+        <div className={`px-6 pt-4 shrink-0 ${desktop ? 'hidden' : ''}`}>
           <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#090A0D] border border-[#222633]">
             <button
               type="button"
@@ -723,6 +726,8 @@ export function DiscordConnectModal({
                 </div>
               )}
 
+              {!desktop && (
+                <>
               {/* PATH 1: ZERO-DRIVER QUICK PATH */}
               <div className="rounded-xl border border-[#282D3B] bg-[#13151C] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -804,8 +809,17 @@ export function DiscordConnectModal({
                 </div>
               </div>
 
+                </>
+              )}
               {/* PATH 2: GUIDED LIVE AUDIO WIZARD */}
               <div className="rounded-xl border border-[#232734] bg-[#13151C] p-5 space-y-4">
+                {desktop && (
+                  <h3 className="font-display text-base font-bold text-zinc-100">
+                    {t('Regolazioni audio (facoltative)', 'Audio adjustments (optional)')}
+                  </h3>
+                )}
+                {!desktop && (
+                  <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <span className="text-[11px] font-semibold text-[#9CA4FB] uppercase tracking-wider block">
@@ -847,8 +861,10 @@ export function DiscordConnectModal({
                   </div>
                 </div>
 
+                  </>
+                )}
                 {!sinkSupported ? (
-                  <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3.5 py-3">
+                  !desktop && <p className="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3.5 py-3">
                     {t(
                       'Il routing diretto verso cavo virtuale funziona su Chrome, Edge e browser Chromium desktop. Su questo dispositivo usa l’Opzione 1 sopra per scaricare i suoni pronti per Discord!',
                       'Direct virtual-cable routing works on desktop Chrome, Edge, and Chromium browsers. On this device, use Option 1 above to download Discord-ready sounds!',
@@ -856,6 +872,8 @@ export function DiscordConnectModal({
                   </p>
                 ) : (
                   <div className="space-y-4">
+                    {!desktop && (
+                      <>
                     {/* Live Status Banner */}
                     {isVirtualCableConnected ? (
                       <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 space-y-2.5">
@@ -1068,6 +1086,8 @@ export function DiscordConnectModal({
                       </div>
                     )}
 
+                      </>
+                    )}
                     {/* LIVE MIC PASSTHROUGH MIXER (Fix: talk AND play sounds at the same time) */}
                     <div className="rounded-lg border border-[#252A38] bg-[#0B0D12] p-3.5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1344,6 +1364,8 @@ export function DiscordConnectModal({
                       )}
                     </div>
 
+                    {!desktop && (
+                      <>
                     {/* Step 3: Crucial Discord Settings Checklist (Krisp fix!) */}
                     <div className="rounded-lg border border-[#232734] bg-[#0B0D11] p-3.5 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1446,6 +1468,8 @@ export function DiscordConnectModal({
                         </div>
                       )}
                     </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
