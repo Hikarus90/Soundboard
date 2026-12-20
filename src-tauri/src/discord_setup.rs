@@ -442,6 +442,14 @@ pub fn restore_on_exit(app: &AppHandle) {
     let _ = restore_previous(app);
 }
 
+/// Called right before an update installs: the updater ends the process
+/// without the normal exit event, so give Windows its own mic back first.
+/// The app turns Discord mode on again by itself when it reopens.
+#[tauri::command]
+pub fn prepare_for_update(app: AppHandle) {
+    restore_on_exit(&app);
+}
+
 /// Downloads VB-Cable from vb-audio.com and installs it (one UAC prompt).
 #[tauri::command]
 pub async fn install_vbcable(app: AppHandle) -> Result<(), String> {

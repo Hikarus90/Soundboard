@@ -29,10 +29,23 @@ server** for YouTube clipping.
 
 ## Build the Windows installer on GitHub (no tools needed)
 
-The workflow `.github/workflows/build-windows.yml` builds `.exe` and `.msi`
-installers. It runs on every push to `main`, on `v*` tags, and manually from
+The workflow `.github/workflows/build-windows.yml` builds the NSIS `.exe`
+installer. It runs on every push to `main`, on `v*` tags, and manually from
 **Actions → Build Windows Installer (Tauri) → Run workflow**. The result is
 the `HikaSound-Windows-Installers` artifact on the run page.
+
+## Releases and auto-update
+
+Run the workflow manually with **publish** ticked to create the GitHub Release
+`v<version>` (version from `tauri.conf.json`, which must be raised first). The
+release holds the installer, its `.sig`, a stable `HikaSound-Setup.exe` and
+`latest.json`. Installed apps read
+`releases/latest/download/latest.json` at startup (tauri-plugin-updater) and
+show an "Update now" banner. Updates are signed with the minisign key in the
+`TAURI_SIGNING_PRIVATE_KEY` secret (no password); the public key is in
+`plugins.updater.pubkey`. Before installing, the app calls
+`prepare_for_update` so Windows gets its own default mic back; Discord mode
+turns on again when the app reopens.
 
 ## Build locally
 

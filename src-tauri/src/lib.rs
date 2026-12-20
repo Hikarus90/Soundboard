@@ -146,6 +146,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             get_desktop_info,
             load_desktop_config,
@@ -166,7 +168,8 @@ pub fn run() {
             discord_setup::discord_mode_disable,
             discord_setup::install_vbcable,
             discord_setup::cable_fix_levels,
-            discord_setup::cable_input_peak
+            discord_setup::cable_input_peak,
+            discord_setup::prepare_for_update
         ])
         .setup(|app| {
             youtube::startup_maintenance(app.handle().clone());

@@ -1,3 +1,4 @@
+import { UpdateBanner } from './components/UpdateBanner';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
@@ -973,6 +974,8 @@ export default function App() {
             {t('Feed & Tendenze', 'Feed & Trending')}
           </button>
         </div>
+
+        <UpdateBanner />
 
         {browserSignInPending && (
           <div className="px-4 py-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200 text-sm flex flex-wrap items-center justify-between gap-3">

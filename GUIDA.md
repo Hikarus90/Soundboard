@@ -1,11 +1,13 @@
 # HikaSound per Windows: guida passo passo
 
-La guida ha due parti:
+La guida ha tre parti:
 
 - **Parte A – Solo tu, una volta sola** (circa 10 minuti): attivi l'accesso con
   Google per la versione PC. Serve perché Google deve "riconoscere" il programma.
 - **Parte B – Chiunque usi l'app** (circa 3 minuti): installare, accedere e
   collegare Discord con un clic.
+- **Parte C – Solo tu, una volta sola** (circa 3 minuti): attivi gli
+  aggiornamenti automatici, così i tuoi amici non devono più riscaricare nulla.
 
 I tuoi suoni restano salvati nel cloud con il tuo account Google: li vedi
 uguali sul PC, sul sito e sul telefono.
@@ -72,15 +74,18 @@ nessuno la può leggere, e GitHub la inserisce da solo nel programma.
 
 ### B1. Installare
 
-1. Apri il link dell'installer che ti mando in chat (inizia con
-   `https://github.com/Hikarus90/Soundboard/actions/runs/...`).
-2. Scorri fino a **Artifacts** e clicca **HikaSound-Windows-Installers**.
-3. Nella cartella **Download**, clic destro sul file `.zip` →
-   **Estrai tutto…** → **Estrai**.
-4. Doppio clic sul file che finisce con **`_x64-setup.exe`**.
-5. Se compare **"PC protetto da Windows"**: clicca **Ulteriori informazioni**
+1. Apri **https://github.com/Hikarus90/Soundboard/releases/latest/download/HikaSound-Setup.exe**
+   (è sempre l'ultima versione: è il link da mandare ai tuoi amici).
+   Il file si scarica nella cartella **Download**.
+2. Doppio clic su **HikaSound-Setup.exe**.
+3. Se compare **"PC protetto da Windows"**: clicca **Ulteriori informazioni**
    e poi **Esegui comunque**.
-6. **Avanti** → **Installa** → **Fine**.
+4. **Avanti** → **Installa** → **Fine**.
+
+Da qui in poi non serve più riscaricare nulla: quando esce una versione
+nuova, all'avvio di HikaSound compare una striscia verde **"È disponibile una
+nuova versione"**. Clicca **Aggiorna ora**: l'app si chiude, si aggiorna e si
+riapre da sola.
 
 > Se avevi già installato la versione precedente, installa sopra senza
 > problemi: i dati non si perdono.
@@ -117,6 +122,35 @@ il microfono di Windows torna com'era; quando lo riapri, si ricollega da solo.
 2. **Dispositivo di ingresso**: deve essere **Default** (Predefinito).
 3. **Soppressione del rumore**: scegli **Nessuno** (altrimenti Discord
    cancella i suoni pensando che siano rumore).
+
+---
+
+## Parte C · Attivare gli aggiornamenti automatici (solo tu, una volta sola)
+
+Ogni aggiornamento è "firmato" con una chiave segreta, così l'app dei tuoi
+amici accetta solo aggiornamenti che vengono da te. Ti ho mandato in chat il
+file **hikasound-updater.key**: va messo nei "Secrets" di GitHub, come la
+chiave di Google.
+
+1. Apri il file **hikasound-updater.key** che ti ho mandato (si apre come
+   testo: è una lunga riga di lettere e numeri).
+2. Seleziona **tutto** il testo (Ctrl+A) e copialo (Ctrl+C).
+3. Apri **https://github.com/Hikarus90/Soundboard/settings/secrets/actions**
+4. Clicca il pulsante verde **New repository secret**.
+5. In **Name** scrivi esattamente: `TAURI_SIGNING_PRIVATE_KEY`
+6. In **Secret** incolla il testo (Ctrl+V) e clicca **Add secret**.
+7. **Salva una copia del file** in un posto sicuro (per esempio Google Drive,
+   in una cartella privata). Non mandarlo a nessuno. Se lo perdi, le app già
+   installate non potranno più aggiornarsi da sole e andranno reinstallate a
+   mano una volta.
+8. Scrivimi in chat "fatto": pubblico io la prima versione con gli
+   aggiornamenti automatici.
+
+### Come esce una nuova versione
+
+Tu mi chiedi una modifica; io la preparo, alzo il numero di versione e
+pubblico la versione su GitHub. Al prossimo avvio, l'app dei tuoi amici
+propone l'aggiornamento. Tu non devi fare niente.
 
 ---
 
