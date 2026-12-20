@@ -4,13 +4,14 @@ import { audioEngine } from '../lib/audioEngine';
 import {
   disableDiscordAutoMode,
   getDiscordModeStatus,
+  measureCableSignal,
   runDiscordAutoSetup,
   type DiscordModeStatus,
   type SetupStep,
 } from '../lib/discordAutoSetup';
 import { useI18n } from '../lib/i18n';
 
-const STEP_ORDER: SetupStep[] = ['permission', 'install', 'routing', 'windows', 'done'];
+const STEP_ORDER: SetupStep[] = ['permission', 'install', 'routing', 'verify', 'windows', 'done'];
 
 /** Desktop-only card: one button configures everything needed for Discord. */
 export function DiscordAutoSetupCard() {
@@ -20,6 +21,15 @@ export function DiscordAutoSetupCard() {
   const [step, setStep] = useState<SetupStep | null>(null);
   const [error, setError] = useState('');
   const [didInstall, setDidInstall] = useState(false);
+  const [checkResult, setCheckResult] = useState<'ok' | 'silent' | null>(null);
+
+  const checkSignal = async () => {
+    setBusy(true);
+    setCheckResult(null);
+    const peak = await measureCableSignal();
+    setCheckResult(peak === null || peak > 0.003 ? 'ok' : 'silent');
+    setBusy(false);
+  };
 
   useEffect(() => {
     void getDiscordModeStatus().then(setStatus);
@@ -29,6 +39,7 @@ export function DiscordAutoSetupCard() {
     permission: t('Permesso microfono', 'Microphone permission'),
     install: t('Installazione cavo virtuale', 'Installing virtual cable'),
     routing: t('Collegamento audio e microfono', 'Connecting audio and microphone'),
+    verify: t('Verifica che il suono arrivi nel cavo', 'Checking that sound reaches the cable'),
     windows: t('Impostazione microfono di Windows', 'Setting Windows microphone'),
     done: t('Fatto', 'Done'),
   };
@@ -111,10 +122,10 @@ export function DiscordAutoSetupCard() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void audioEngine.playTestChime()}
+              onClick={() => void checkSignal()}
               className="h-9 px-3 rounded-lg border border-[#2A3040] text-zinc-200 text-xs font-semibold hover:bg-[#191C24] cursor-pointer"
             >
-              {t('Suono di prova', 'Test sound')}
+              {t('Verifica il collegamento', 'Check connection')}
             </button>
             <button
               type="button"
@@ -163,6 +174,20 @@ export function DiscordAutoSetupCard() {
           <TriangleAlert className="w-4 h-4 shrink-0" />
           {error}
         </div>
+      )}
+
+      {checkResult === 'ok' && (
+        <p className="text-xs text-emerald-300">
+          {t('✓ Il suono arriva nel cavo: Discord lo riceve.', '✓ Sound reaches the cable: Discord receives it.')}
+        </p>
+      )}
+      {checkResult === 'silent' && (
+        <p className="text-xs text-rose-300">
+          {t(
+            'Il suono non arriva nel cavo. Premi "Disattiva" e poi di nuovo "Configura Discord automaticamente".',
+            'Sound does not reach the cable. Click "Turn off" and then "Set up Discord automatically" again.',
+          )}
+        </p>
       )}
 
       {active && (

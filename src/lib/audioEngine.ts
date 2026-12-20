@@ -73,6 +73,28 @@ export interface RoutingConfig {
   soundBoost: number;
 }
 
+/**
+ * How the Discord bus reaches the virtual cable:
+ * - "context": a second AudioContext with setSinkId (Chromium 110+), most reliable;
+ * - "element": an <audio> element with setSinkId (older browsers).
+ */
+export type RoutingStrategy = 'context' | 'element';
+const ROUTING_STRATEGY_KEY = 'hikasound_routing_strategy';
+
+function contextSinkSupported(): boolean {
+  return typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+}
+
+function readRoutingStrategy(): RoutingStrategy {
+  try {
+    const raw = localStorage.getItem(ROUTING_STRATEGY_KEY);
+    if (raw === 'element' || (raw === 'context' && contextSinkSupported())) return raw;
+  } catch {
+    // ignore
+  }
+  return contextSinkSupported() ? 'context' : 'element';
+}
+
 type SinkAudioElement = HTMLAudioElement & {
   setSinkId?: (sinkId: string) => Promise<void>;
 };
@@ -96,6 +118,10 @@ class SoundboardAudioEngine {
   private mixSamples = new Uint8Array(256);
   private streamDest: MediaStreamAudioDestinationNode | null = null;
   private sinkAudioEl: SinkAudioElement | null = null;
+  /** Second AudioContext whose output device is the virtual cable ("context" strategy). */
+  private sinkCtx: AudioContext | null = null;
+  private sinkBridge: MediaStreamAudioSourceNode | null = null;
+  private routingStrategy: RoutingStrategy = readRoutingStrategy();
   private sinkAttachPromise: Promise<void> | null = null;
   private sinkStatus: SinkStatus = 'default';
   private sinkError = '';
@@ -281,10 +307,7 @@ class SoundboardAudioEngine {
     if (!deviceId) {
       this.sinkStatus = 'default';
       this.sinkError = '';
-      if (this.sinkAudioEl) {
-        this.sinkAudioEl.pause();
-        this.sinkAudioEl.srcObject = null;
-      }
+      this.detachSinkOutputs();
       this.updateMonitorGain();
       this.notify();
       return;
@@ -315,21 +338,15 @@ class SoundboardAudioEngine {
         this.discordBus.connect(this.streamDest);
       }
 
-      const el = this.getOrCreateSinkElement();
-      if (el.srcObject !== this.streamDest.stream) {
-        el.srcObject = this.streamDest.stream;
-      }
-      el.volume = 1;
-      el.muted = this.sneakyMuted;
-
-      if (typeof el.setSinkId === 'function') {
-        await el.setSinkId(deviceId);
+      if (this.routingStrategy === 'context' && contextSinkSupported()) {
+        await this.attachViaContext(deviceId);
+      } else {
+        await this.attachViaElement(deviceId);
       }
 
       if (!this.outputDeviceLabel) {
         this.outputDeviceLabel = await this.resolveOutputLabel(deviceId);
       }
-      await el.play();
       this.sinkStatus = 'connected';
       this.sinkError = '';
     } catch (err) {
@@ -354,6 +371,83 @@ class SoundboardAudioEngine {
     } finally {
       this.updateMonitorGain();
       this.notify();
+    }
+  }
+
+  private async attachViaElement(deviceId: string): Promise<void> {
+    if (this.sinkBridge) {
+      this.sinkBridge.disconnect();
+      this.sinkBridge = null;
+    }
+    if (this.sinkCtx) {
+      void this.sinkCtx.close().catch(() => {});
+      this.sinkCtx = null;
+    }
+    const el = this.getOrCreateSinkElement();
+    if (el.srcObject !== this.streamDest!.stream) {
+      el.srcObject = this.streamDest!.stream;
+    }
+    el.volume = 1;
+    el.muted = this.sneakyMuted;
+    if (typeof el.setSinkId === 'function') {
+      await el.setSinkId(deviceId);
+    }
+    await el.play();
+  }
+
+  private async attachViaContext(deviceId: string): Promise<void> {
+    if (this.sinkAudioEl) {
+      this.sinkAudioEl.pause();
+      this.sinkAudioEl.srcObject = null;
+    }
+    if (!this.sinkCtx || this.sinkCtx.state === 'closed') {
+      this.sinkCtx = new AudioContext({ latencyHint: 'interactive' });
+      this.sinkBridge = null;
+    }
+    const ctxWithSink = this.sinkCtx as AudioContext & { setSinkId: (id: string) => Promise<void> };
+    await ctxWithSink.setSinkId(deviceId);
+    if (!this.sinkBridge) {
+      this.sinkBridge = this.sinkCtx.createMediaStreamSource(this.streamDest!.stream);
+      this.sinkBridge.connect(this.sinkCtx.destination);
+    }
+    await this.sinkCtx.resume();
+  }
+
+  private detachSinkOutputs(): void {
+    if (this.sinkAudioEl) {
+      this.sinkAudioEl.pause();
+      this.sinkAudioEl.srcObject = null;
+    }
+    if (this.sinkBridge) {
+      this.sinkBridge.disconnect();
+      this.sinkBridge = null;
+    }
+    if (this.sinkCtx) {
+      void this.sinkCtx.close().catch(() => {});
+      this.sinkCtx = null;
+    }
+  }
+
+  getRoutingStrategy(): RoutingStrategy {
+    return this.routingStrategy;
+  }
+
+  /** Strategies worth trying on this browser, preferred first. */
+  getAvailableRoutingStrategies(): RoutingStrategy[] {
+    return contextSinkSupported() ? ['context', 'element'] : ['element'];
+  }
+
+  /** Switches strategy and re-attaches the current output device. */
+  async setRoutingStrategy(strategy: RoutingStrategy): Promise<void> {
+    this.routingStrategy = strategy === 'context' && !contextSinkSupported() ? 'element' : strategy;
+    try {
+      localStorage.setItem(ROUTING_STRATEGY_KEY, this.routingStrategy);
+    } catch {
+      // ignore
+    }
+    if (this.outputDeviceId) {
+      this.ensureContext();
+      await this.attachSinkElement(this.outputDeviceId);
     }
   }
 

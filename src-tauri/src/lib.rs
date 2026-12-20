@@ -164,7 +164,9 @@ pub fn run() {
             discord_setup::discord_mode_status,
             discord_setup::discord_mode_enable,
             discord_setup::discord_mode_disable,
-            discord_setup::install_vbcable
+            discord_setup::install_vbcable,
+            discord_setup::cable_fix_levels,
+            discord_setup::cable_input_peak
         ])
         .setup(|app| {
             youtube::startup_maintenance(app.handle().clone());

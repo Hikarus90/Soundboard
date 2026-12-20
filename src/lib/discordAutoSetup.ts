@@ -12,7 +12,7 @@
 import { audioEngine, isVirtualOutputLabel, VIRTUAL_CABLE_REGEX } from './audioEngine';
 import { isTauriApp } from './tauriBridge';
 
-export type SetupStep = 'permission' | 'install' | 'routing' | 'windows' | 'done';
+export type SetupStep = 'permission' | 'install' | 'routing' | 'verify' | 'windows' | 'done';
 
 export interface DiscordModeStatus {
   supported: boolean;
@@ -139,6 +139,14 @@ export async function runDiscordAutoSetup(
   // Let the user hear the sounds too, otherwise they'd only reach Discord.
   audioEngine.setLocalMonitor(true);
 
+  onStep('verify');
+  await invoke('cable_fix_levels').catch(() => {});
+  if (!(await findWorkingRoute())) {
+    throw new Error(
+      'Il suono non arriva nel cavo virtuale. Riavvia il PC (serve dopo la prima installazione del cavo) e premi di nuovo il pulsante. Se continua, mandami uno screenshot di questo messaggio.',
+    );
+  }
+
   onStep('windows');
   const finalStatus = await invoke<DiscordModeStatus>('discord_mode_enable');
   setAutoMode(true);
@@ -161,4 +169,37 @@ export async function resumeDiscordAutoMode(): Promise<void> {
   } catch {
     // The setup card shows the problem when the user opens it.
   }
+}
+
+/**
+ * Plays a test chime and asks Windows how loud "CABLE Input" got.
+ * Returns the peak (0..1), or null when it cannot be measured.
+ */
+export async function measureCableSignal(): Promise<number | null> {
+  if (!isTauriApp()) return null;
+  try {
+    const measuring = invoke<number>('cable_input_peak', { ms: 1500 });
+    await new Promise((r) => setTimeout(r, 150));
+    await audioEngine.playTestChime();
+    return await measuring;
+  } catch {
+    return null;
+  }
+}
+
+const AUDIBLE_PEAK = 0.003;
+
+/** Tries each way of reaching the cable until Windows confirms audio arrives. */
+async function findWorkingRoute(): Promise<boolean> {
+  const current = audioEngine.getRoutingStrategy();
+  const strategies = [current, ...audioEngine.getAvailableRoutingStrategies().filter((s) => s !== current)];
+  for (const strategy of strategies) {
+    if (strategy !== audioEngine.getRoutingStrategy()) {
+      await audioEngine.setRoutingStrategy(strategy).catch(() => {});
+    }
+    const peak = await measureCableSignal();
+    if (peak === null) return true; // cannot measure: don't block the user
+    if (peak > AUDIBLE_PEAK) return true;
+  }
+  return false;
 }

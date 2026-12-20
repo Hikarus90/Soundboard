@@ -192,6 +192,74 @@ mod win {
         })
     }
 
+    /// Finds the active endpoint of `flow` whose friendly name contains `needle`.
+    unsafe fn find_endpoint(
+        enumerator: &IMMDeviceEnumerator,
+        flow: windows::Win32::Media::Audio::EDataFlow,
+        needle: &str,
+    ) -> Option<windows::Win32::Media::Audio::IMMDevice> {
+        let collection = enumerator.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE).ok()?;
+        let count = collection.GetCount().ok()?;
+        for i in 0..count {
+            let Ok(device) = collection.Item(i) else { continue };
+            let name = device
+                .OpenPropertyStore(STGM_READ)
+                .and_then(|store| store.GetValue(&PKEY_Device_FriendlyName))
+                .map(|v| v.to_string())
+                .unwrap_or_default()
+                .to_lowercase();
+            if name.contains(needle) {
+                return Some(device);
+            }
+        }
+        None
+    }
+
+    /// Unmutes both ends of VB-Cable and sets them to 100 %: a muted or
+    /// silent cable is a common, invisible cause of "Discord hears nothing".
+    pub fn fix_cable_levels() -> Result<(), String> {
+        use windows::Win32::Media::Audio::eRender;
+        use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+        with_com(|| unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|e| e.to_string())?;
+            for (flow, needle) in [(eRender, "cable input"), (eCapture, "cable output")] {
+                if let Some(device) = find_endpoint(&enumerator, flow, needle) {
+                    if let Ok(vol) = device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) {
+                        let _ = vol.SetMute(false, std::ptr::null());
+                        let _ = vol.SetMasterVolumeLevelScalar(1.0, std::ptr::null());
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+
+    /// Highest peak (0..1) played into "CABLE Input" during `ms` milliseconds:
+    /// tells whether HikaSound's audio really reaches the cable.
+    pub fn cable_input_peak(ms: u64) -> Result<f32, String> {
+        use windows::Win32::Media::Audio::eRender;
+        use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+        with_com(move || unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(|e| e.to_string())?;
+            let device = find_endpoint(&enumerator, eRender, "cable input")
+                .ok_or_else(|| "Cavo virtuale non trovato.".to_string())?;
+            let meter = device
+                .Activate::<IAudioMeterInformation>(CLSCTX_ALL, None)
+                .map_err(|e| e.to_string())?;
+            let mut peak = 0f32;
+            let steps = (ms / 20).max(1);
+            for _ in 0..steps {
+                if let Ok(p) = meter.GetPeakValue() {
+                    peak = peak.max(p);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            Ok(peak)
+        })
+    }
+
     /// Runs an installer elevated (UAC prompt) and waits for it.
     pub fn run_elevated_and_wait(exe: &std::path::Path, args: &str) -> Result<u32, String> {
         use windows::core::w;
@@ -255,6 +323,28 @@ mod win {
     pub fn run_elevated_and_wait(_exe: &std::path::Path, _args: &str) -> Result<u32, String> {
         Err(MSG.into())
     }
+    pub fn fix_cable_levels() -> Result<(), String> {
+        Err(MSG.into())
+    }
+    pub fn cable_input_peak(_ms: u64) -> Result<f32, String> {
+        Err(MSG.into())
+    }
+}
+
+/// Makes sure the cable is not muted, then measures what reaches it.
+#[tauri::command]
+pub async fn cable_fix_levels() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(win::fix_cable_levels)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn cable_input_peak(ms: u64) -> Result<f32, String> {
+    let ms = ms.clamp(100, 5000);
+    tauri::async_runtime::spawn_blocking(move || win::cable_input_peak(ms))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn find_cable_capture(devices: &[CaptureDevice]) -> Option<&CaptureDevice> {
