@@ -129,10 +129,10 @@ il microfono di Windows torna com'era; quando lo riapri, si ricollega da solo.
 
 Ogni aggiornamento è "firmato" con una chiave segreta, così l'app dei tuoi
 amici accetta solo aggiornamenti che vengono da te. Ti ho mandato in chat il
-file **hikasound-updater.key**: va messo nei "Secrets" di GitHub, come la
+file **hikasound-updater-key.txt**: va messo nei "Secrets" di GitHub, come la
 chiave di Google.
 
-1. Apri il file **hikasound-updater.key** che ti ho mandato (si apre come
+1. Apri il file **hikasound-updater-key.txt** che ti ho mandato (si apre come
    testo: è una lunga riga di lettere e numeri).
 2. Seleziona **tutto** il testo (Ctrl+A) e copialo (Ctrl+C).
 3. Apri **https://github.com/Hikarus90/Soundboard/settings/secrets/actions**
