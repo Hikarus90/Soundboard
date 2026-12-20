@@ -34,12 +34,22 @@ uguali sul PC, sul sito e sul telefono.
    **Non chiuderla**: ti servono nel passo A3. (Se la chiudi per sbaglio,
    clicca sul nome `HikaSound Desktop` nella lista e li ritrovi.)
 
-### A2. Permettere l'accesso anche ai tuoi amici
+### A2. Permettere l'accesso a te e ai tuoi amici
+
+L'app parte in modalità **Test**: possono accedere solo gli indirizzi Gmail
+che inserisci in un elenco (fino a 100). Per un gruppo di amici basta così.
 
 1. Apri **https://console.cloud.google.com/auth/audience?project=gen-lang-client-0975662324**
-2. Se in **Publishing status** c'è scritto **Testing**, clicca
-   **Publish app** e poi **Confirm**.
-   (Senza questo passaggio potresti accedere solo tu.)
+   (pagina **Pubblico**).
+2. In fondo, sotto **Utenti di prova**, clicca **+ Add users**.
+3. A destra si apre un riquadro: scrivi il **tuo indirizzo Gmail** (quello con
+   cui accederai a HikaSound) e premi **Invio**. Aggiungi allo stesso modo
+   gli indirizzi Gmail dei tuoi amici.
+4. Clicca **Salva**.
+
+Per aggiungere un amico in futuro ripeti i passi 1–4. Quando vorrai aprire
+l'app a tutti (pulsante **Pubblica app**), prima andrà completata la pagina
+**Branding**: lo faremo insieme.
 
 ### A3. Salvare la chiave su GitHub, al sicuro
 
@@ -123,7 +133,8 @@ il microfono di Windows torna com'era; quando lo riapri, si ricollega da solo.
 | Problema | Soluzione |
 | --- | --- |
 | "Accesso Google non configurato in questa versione" | Manca la Parte A, oppure stai usando un installer creato prima. Scarica quello nuovo. |
-| Il browser dice "Accesso bloccato" o "app non verificata" | Parte A2: pubblica l'app. Se compare "Google non ha verificato questa app", clicca **Avanzate** → **Vai a HikaSound**. |
+| Il browser dice "Accesso bloccato: l'app non ha completato la procedura di verifica" | L'indirizzo Gmail non è tra gli utenti di prova: aggiungilo (Parte A2). |
+| Compare "Google non ha verificato questa app" | È normale in modalità Test: clicca **Continua**. |
 | Dopo l'accesso compare un errore con "API key" o "referer" | Scrivimelo in chat con il testo esatto. |
 | Gli amici non sentono nulla | Controlla la Parte B4. Poi in HikaSound premi **Disattiva** e di nuovo **Configura Discord automaticamente**. |
 | Sento un'eco | In Discord il dispositivo di uscita deve essere le tue cuffie, non "CABLE". |
