@@ -1,134 +1,120 @@
 # HikaSound per Windows: guida passo passo
 
-Questa guida ti accompagna, un clic alla volta, dall'installazione del programma
-fino al primo suono fatto sentire ai tuoi amici in una chiamata Discord.
+La guida ha due parti:
 
-Quasi tutto va fatto **una volta sola**. Tempo totale: circa 20 minuti.
+- **Parte A – Solo tu, una volta sola** (circa 10 minuti): attivi l'accesso con
+  Google per la versione PC. Serve perché Google deve "riconoscere" il programma.
+- **Parte B – Chiunque usi l'app** (circa 3 minuti): installare, accedere e
+  collegare Discord con un clic.
 
----
-
-## Come funziona (in breve)
-
-Discord "sente" solo un microfono. Per fargli sentire anche i suoni della
-soundboard si usa un **cavo audio virtuale** (VB-Cable): un microfono finto,
-gratuito, che si installa come un normale programma.
-
-```
-Il tuo microfono vero ──┐
-                        ├──► HikaSound ──► CABLE Input ══► CABLE Output ──► Discord
-I suoni della soundboard┘                 (cavo virtuale)
-```
-
-Su Discord sceglierai come microfono **CABLE Output**. HikaSound ci manda
-dentro sia la tua voce sia i suoni, così i tuoi amici sentono entrambi.
+I tuoi suoni restano salvati nel cloud con il tuo account Google: li vedi
+uguali sul PC, sul sito e sul telefono.
 
 ---
 
-## Parte 1 · Scaricare e installare HikaSound
+## Parte A · Attivare l'accesso con Google (solo tu, una volta sola)
 
-1. Apri il link della compilazione che ti ho indicato in chat (inizia con
+### A1. Creare la "chiave" per l'app desktop su Google Cloud
+
+1. Apri questo indirizzo (accedi con lo stesso account Google di AI Studio):
+   **https://console.cloud.google.com/auth/clients?project=gen-lang-client-0975662324**
+2. Se compare la scritta *"Google Auth Platform not configured yet"* con il
+   pulsante **Get started** (Inizia):
+   - clicca **Get started**;
+   - **App name**: scrivi `HikaSound`; **User support email**: scegli la tua
+     email; clicca **Next**;
+   - **Audience**: scegli **External**; clicca **Next**;
+   - **Contact information**: scrivi la tua email; clicca **Next**;
+   - spunta la casella di accettazione e clicca **Continue**, poi **Create**.
+3. Ora sei nella pagina **Clients**. Clicca **+ Create client**
+   (Crea client) in alto.
+4. In **Application type** (Tipo di applicazione) scegli **Desktop app**.
+5. In **Name** scrivi `HikaSound Desktop` e clicca **Create**.
+6. Si apre una finestra con **Client ID** e **Client secret**.
+   **Non chiuderla**: ti servono nel passo A3. (Se la chiudi per sbaglio,
+   clicca sul nome `HikaSound Desktop` nella lista e li ritrovi.)
+
+### A2. Permettere l'accesso anche ai tuoi amici
+
+1. Apri **https://console.cloud.google.com/auth/audience?project=gen-lang-client-0975662324**
+2. Se in **Publishing status** c'è scritto **Testing**, clicca
+   **Publish app** e poi **Confirm**.
+   (Senza questo passaggio potresti accedere solo tu.)
+
+### A3. Salvare la chiave su GitHub, al sicuro
+
+La chiave **non va scritta in chat**: la metti nei "Secrets" di GitHub, dove
+nessuno la può leggere, e GitHub la inserisce da solo nel programma.
+
+1. Apri **https://github.com/Hikarus90/Soundboard/settings/secrets/actions**
+2. Clicca il pulsante verde **New repository secret**.
+3. In **Name** scrivi esattamente: `HIKASOUND_GOOGLE_CLIENT_ID`
+4. In **Secret** incolla il **Client ID** (dalla finestra del passo A1.6,
+   clicca l'iconcina di copia accanto) e clicca **Add secret**.
+5. Clicca di nuovo **New repository secret**.
+6. In **Name** scrivi esattamente: `HIKASOUND_GOOGLE_CLIENT_SECRET`
+7. In **Secret** incolla il **Client secret** e clicca **Add secret**.
+8. Scrivimi in chat "fatto": creo io la nuova versione dell'installer.
+
+---
+
+## Parte B · Installare e usare HikaSound
+
+### B1. Installare
+
+1. Apri il link dell'installer che ti mando in chat (inizia con
    `https://github.com/Hikarus90/Soundboard/actions/runs/...`).
-   Se GitHub te lo chiede, accedi con il tuo account.
-2. Scorri la pagina fino alla sezione **Artifacts** (in fondo).
-3. Clicca su **HikaSound-Windows-Installers**. Parte il download di un file `.zip`.
-4. Apri la cartella **Download** del tuo PC, fai **clic destro** sul file
-   `HikaSound-Windows-Installers.zip` e scegli **Estrai tutto…**, poi **Estrai**.
-5. Nella cartella che si apre, fai **doppio clic** sul file che finisce con
-   **`_x64-setup.exe`** (ignora il file `.msi`: serve solo alle aziende).
-6. Windows potrebbe mostrare una finestra blu **"PC protetto da Windows"**.
-   È normale per i programmi nuovi non ancora "firmati":
-   - clicca su **Ulteriori informazioni**;
-   - poi sul pulsante **Esegui comunque**.
-7. Nell'installazione clicca **Avanti** e poi **Installa**, quindi **Fine**.
-   HikaSound si apre e trovi la sua icona nel menu Start.
+2. Scorri fino a **Artifacts** e clicca **HikaSound-Windows-Installers**.
+3. Nella cartella **Download**, clic destro sul file `.zip` →
+   **Estrai tutto…** → **Estrai**.
+4. Doppio clic sul file che finisce con **`_x64-setup.exe`**.
+5. Se compare **"PC protetto da Windows"**: clicca **Ulteriori informazioni**
+   e poi **Esegui comunque**.
+6. **Avanti** → **Installa** → **Fine**.
+
+> Se avevi già installato la versione precedente, installa sopra senza
+> problemi: i dati non si perdono.
+
+### B2. Accedere con Google
+
+1. In HikaSound clicca **Accedi con Google** in alto a destra.
+2. Si apre il tuo browser (Chrome, Edge…): scegli il tuo account Google.
+3. Quando il browser dice **"Accesso completato"**, chiudi la scheda e torna
+   su HikaSound: sei dentro, con tutti i suoni salvati nel cloud.
+
+### B3. Collegare Discord (un clic)
+
+1. In HikaSound clicca **Connect Discord** / **Collega Discord**.
+2. Nel riquadro blu **Configurazione automatica** clicca
+   **Configura Discord automaticamente**.
+3. Rispondi alle richieste che compaiono:
+   - permesso per il **microfono** → **Consenti**;
+   - *"Vuoi consentire a questa app di apportare modifiche?"* → **Sì**
+     (serve a installare il cavo audio virtuale, solo la prima volta);
+   - se Windows chiede *"Installare il software di questo dispositivo?"* →
+     **Installa**.
+4. Quando compare **Attivo** ✓ hai finito. Senti un suono di prova.
+
+**Cosa ha fatto il pulsante:** ha installato il cavo virtuale VB-Cable, ha
+collegato il tuo microfono vero e i suoni al cavo, e ha detto a Windows di
+usare il cavo come microfono. Discord, che di serie usa il microfono di
+Windows, sente quindi **la tua voce + i suoni**. Quando chiudi HikaSound,
+il microfono di Windows torna com'era; quando lo riapri, si ricollega da solo.
+
+### B4. Ultimo controllo in Discord (una volta sola)
+
+1. In Discord clicca l'**ingranaggio** in basso a sinistra → **Voce e video**.
+2. **Dispositivo di ingresso**: deve essere **Default** (Predefinito).
+3. **Soppressione del rumore**: scegli **Nessuno** (altrimenti Discord
+   cancella i suoni pensando che siano rumore).
 
 ---
 
-## Parte 2 · Installare il cavo virtuale VB-Cable (una volta sola)
+## Creare un suono da YouTube
 
-1. Apri il browser e vai su **https://vb-audio.com/Cable/**
-2. Clicca sul pulsante **Download** accanto a "VB-CABLE Driver Pack" (la
-   versione per Windows).
-3. Apri la cartella **Download**, fai **clic destro** sul file `.zip`
-   appena scaricato (il nome inizia con `VBCABLE_Driver_Pack`) e scegli
-   **Estrai tutto…**, poi **Estrai**.
-4. Nella cartella estratta, fai **clic destro** su **`VBCABLE_Setup_x64.exe`**
-   e scegli **Esegui come amministratore**. A "Vuoi consentire…?" rispondi **Sì**.
-5. Clicca il grande pulsante **Install Driver**, poi **Installa** se Windows
-   chiede conferma.
-6. Alla fine clicca **OK** e **riavvia il PC** (Start → icona di accensione →
-   **Riavvia**).
-
----
-
-## Parte 3 · Configurare Discord (una volta sola)
-
-1. Apri **Discord**.
-2. In basso a sinistra, accanto al tuo nome, clicca l'**ingranaggio**
-   (Impostazioni utente).
-3. Nella colonna di sinistra clicca **Voce e video**.
-4. Alla voce **Dispositivo di ingresso** scegli
-   **CABLE Output (VB-Audio Virtual Cable)**.
-5. Alla voce **Dispositivo di uscita** lascia le tue cuffie/casse di sempre.
-6. Più in basso:
-   - **Soppressione del rumore**: scegli **Nessuno** (altrimenti Discord
-     cancella i suoni pensando che siano rumore);
-   - **Cancellazione dell'eco**: **disattivata**;
-   - **Determina automaticamente la sensibilità di ingresso**: **disattivata**,
-     e sposta la barra della sensibilità quasi tutta a **sinistra**.
-7. Chiudi le impostazioni con il tasto **Esc**.
-
----
-
-## Parte 4 · Collegare HikaSound al cavo (una volta sola)
-
-1. Apri **HikaSound**.
-2. Clicca **Connect Discord** / **Collega Discord**.
-3. Nella scheda **Setup Rapido**, sezione **Opzione 2 · Chiamata Vocale Live**:
-   - se compare **Trovato: CABLE Input**, clicca **Collega subito**;
-   - altrimenti clicca **Rileva dispositivi audio** e poi scegli
-     **CABLE Input (VB-Audio Virtual Cable)** come uscita.
-4. Sempre lì, in **Parla su Discord mentre usi i suoni**:
-   - clicca **Attiva microfono**;
-   - se Windows chiede il permesso per il microfono, clicca **Consenti**;
-   - in **Scegli microfono fisico** seleziona il tuo **microfono vero**
-     (le cuffie o il microfono che usi di solito, **non** "CABLE").
-5. Attiva **Senti suoni anche in cuffia** se vuoi sentire anche tu i suoni.
-6. Premi **Test Audio su Discord**: entra in un canale vocale con un amico e
-   chiedigli se sente il suono.
-
-HikaSound ricorda queste scelte: dalla prossima volta basta aprirlo.
-
----
-
-## Parte 5 · Accesso con Google (una volta sola, solo tu come sviluppatore)
-
-Per salvare i suoni nel tuo account, Google deve "fidarsi" della versione
-desktop. Va fatto una sola volta, da te, sul progetto Firebase dell'app.
-
-1. Vai su **https://console.firebase.google.com** e accedi con lo stesso
-   account Google che usi su Google AI Studio.
-2. Clicca sul progetto **gen-lang-client-0975662324**.
-3. Nella colonna di sinistra clicca **Build** (o **Crea**) → **Authentication**.
-4. In alto clicca la scheda **Settings** (Impostazioni).
-5. A sinistra clicca **Authorized domains** (Domini autorizzati).
-6. Clicca **Add domain** (Aggiungi dominio), scrivi esattamente
-   `tauri.localhost` e clicca **Add** (Aggiungi).
-
-Se il progetto non compare nella lista, scrivimelo: troveremo un'altra strada.
-
----
-
-## Parte 6 · Creare un suono da YouTube
-
-1. In HikaSound clicca **YouTube Clipper**.
-2. Incolla il link del video (es. `https://www.youtube.com/watch?v=...`) e
-   clicca **Carica Traccia**.
-   - **La prima volta** il programma scarica il suo "motore YouTube" (circa
-     25 MB): attendi qualche decina di secondi.
-3. Trascina le maniglie sulla forma d'onda per scegliere l'inizio e la fine
-   della frase (massimo 45 secondi), ascolta l'anteprima e premi **Salva**.
-4. Il nuovo pulsante compare nella tua soundboard: cliccalo durante la chiamata.
+1. Clicca **YouTube Clipper**, incolla il link del video, clicca **Carica Traccia**.
+2. Scegli inizio e fine della frase (massimo 45 secondi), ascolta l'anteprima,
+   premi **Salva**. Il pulsante compare nella soundboard ed è salvato nel cloud.
 
 ---
 
@@ -136,9 +122,10 @@ Se il progetto non compare nella lista, scrivimelo: troveremo un'altra strada.
 
 | Problema | Soluzione |
 | --- | --- |
-| Gli amici non sentono i suoni | In Discord il dispositivo di ingresso deve essere **CABLE Output**; in HikaSound l'uscita deve essere **CABLE Input**. Controlla anche che la soppressione del rumore di Discord sia su **Nessuno**. |
-| Gli amici sentono i suoni ma non la mia voce | In HikaSound, Parte 4 punto 4: attiva il microfono e scegli quello **vero**. |
-| Sento un'eco infinita | Hai scelto "CABLE" come microfono fisico in HikaSound: scegli il microfono vero. |
-| "YouTube ha chiesto una verifica anti-bot" | Aspetta qualche minuto e riprova: il programma si aggiorna da solo. |
-| "Connessione a YouTube non riuscita" | Controlla internet; se usi un antivirus, consenti a HikaSound di usare la rete. |
-| Il pulsante "Accedi con Google" non fa nulla o dà errore | Esegui la Parte 5. |
+| "Accesso Google non configurato in questa versione" | Manca la Parte A, oppure stai usando un installer creato prima. Scarica quello nuovo. |
+| Il browser dice "Accesso bloccato" o "app non verificata" | Parte A2: pubblica l'app. Se compare "Google non ha verificato questa app", clicca **Avanzate** → **Vai a HikaSound**. |
+| Dopo l'accesso compare un errore con "API key" o "referer" | Scrivimelo in chat con il testo esatto. |
+| Gli amici non sentono nulla | Controlla la Parte B4. Poi in HikaSound premi **Disattiva** e di nuovo **Configura Discord automaticamente**. |
+| Sento un'eco | In Discord il dispositivo di uscita deve essere le tue cuffie, non "CABLE". |
+| "Il cavo virtuale non è ancora visibile" | Riavvia il PC e premi di nuovo il pulsante. |
+| Il microfono non funziona in altri programmi dopo un crash | Riapri HikaSound e chiudilo: rimette a posto il microfono di Windows. |

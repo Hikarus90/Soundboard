@@ -22,6 +22,8 @@ import {
   Youtube,
 } from 'lucide-react';
 import { auth, googleProvider } from './lib/firebase';
+import { cancelBrowserSignIn, signInWithGoogleInBrowser } from './lib/desktopAuth';
+import { isDiscordAutoModeEnabled, resumeDiscordAutoMode } from './lib/discordAutoSetup';
 import { audioEngine, triggerFileDownload } from './lib/audioEngine';
 import {
   clearDeviceRegistrationFlag,
@@ -100,6 +102,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [browserSignInPending, setBrowserSignInPending] = useState(false);
 
   const [boards, setBoards] = useState<Soundboard[]>([]);
   const [pads, setPads] = useState<SoundPad[]>([]);
@@ -178,6 +181,11 @@ export default function App() {
 
   // Automatically restore remembered output routing (e.g., VB-Cable) on startup
   useEffect(() => {
+    if (isDiscordAutoModeEnabled()) {
+      // One-click Discord mode re-applies itself (cable output + real mic + Windows default).
+      void resumeDiscordAutoMode();
+      return;
+    }
     if (!desktopPrefs.autoReconnectRouting) return;
     void audioEngine.restoreRememberedRouting(isTauriApp());
   }, [desktopPrefs.autoReconnectRouting]);
@@ -361,7 +369,10 @@ export default function App() {
     setAuthError('');
     explicitSignInRef.current = true;
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      if (isTauriApp()) setBrowserSignInPending(true);
+      const cred = isTauriApp()
+        ? await signInWithGoogleInBrowser()
+        : await signInWithPopup(auth, googleProvider);
       await registerOrVerifyCurrentDevice(cred.user.uid, true);
       const defaultBoardId = await ensureUserBootstrap(cred.user);
       setActiveBoardId((prev) => prev || defaultBoardId);
@@ -399,7 +410,9 @@ export default function App() {
         msg.includes('popup-closed-by-user') ||
         msg.includes('cancelled-popup-request');
 
-      if (!isUserDismissed) {
+      if (isTauriApp() && msg && !msg.includes('annullato')) {
+        setAuthError(msg);
+      } else if (!isUserDismissed && !isTauriApp()) {
         setAuthError(
           tr(
             'Impossibile completare l’accesso con Google. Riprova.',
@@ -410,6 +423,7 @@ export default function App() {
       return null;
     } finally {
       setSigningIn(false);
+      setBrowserSignInPending(false);
     }
   }, []);
 
@@ -959,6 +973,24 @@ export default function App() {
             {t('Feed & Tendenze', 'Feed & Trending')}
           </button>
         </div>
+
+        {browserSignInPending && (
+          <div className="px-4 py-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200 text-sm flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {t(
+                'Si è aperto il tuo browser: scegli il tuo account Google lì, poi torna qui. L’accesso si completa da solo.',
+                'Your browser has opened: pick your Google account there, then come back. Sign-in completes automatically.',
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => void cancelBrowserSignIn()}
+              className="h-8 px-3 rounded-lg border border-sky-500/40 text-sky-100 hover:bg-sky-500/20 text-xs font-semibold cursor-pointer"
+            >
+              {t('Annulla', 'Cancel')}
+            </button>
+          </div>
+        )}
 
         {authError && (
           <div className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">

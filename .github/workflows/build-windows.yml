@@ -49,6 +49,20 @@ jobs:
 
       - name: Build Tauri Windows installers (.exe & .msi)
         run: npm run tauri:build
+        env:
+          # Google sign-in (OAuth client of type "Desktop app"), from
+          # Settings → Secrets and variables → Actions. See GUIDA.md, Parte 5.
+          HIKASOUND_GOOGLE_CLIENT_ID: ${{ secrets.HIKASOUND_GOOGLE_CLIENT_ID }}
+          HIKASOUND_GOOGLE_CLIENT_SECRET: ${{ secrets.HIKASOUND_GOOGLE_CLIENT_SECRET }}
+
+      - name: Warn if Google sign-in is not configured
+        shell: bash
+        env:
+          HAS_GOOGLE: ${{ secrets.HIKASOUND_GOOGLE_CLIENT_ID }}
+        run: |
+          if [ -z "$HAS_GOOGLE" ]; then
+            echo "::warning::HIKASOUND_GOOGLE_CLIENT_ID secret missing - Google sign-in disabled in this build. See GUIDA.md."
+          fi
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4

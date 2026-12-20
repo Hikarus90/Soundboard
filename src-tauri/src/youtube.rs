@@ -517,7 +517,7 @@ pub async fn clip_from_pcm(request: tauri::ipc::Request<'_>) -> Result<audio::Cl
     .map_err(|e| format!("Errore interno: {e}"))?
 }
 
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;

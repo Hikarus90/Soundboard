@@ -1,4 +1,6 @@
 mod audio;
+mod discord_setup;
+mod google_auth;
 mod youtube;
 
 use serde::{Deserialize, Serialize};
@@ -154,12 +156,25 @@ pub fn run() {
             youtube::yt_waveform,
             youtube::yt_extract,
             youtube::yt_thumbnail,
-            youtube::clip_from_pcm
+            youtube::clip_from_pcm,
+            google_auth::google_login,
+            google_auth::google_login_cancel,
+            google_auth::google_login_available,
+            discord_setup::list_capture_devices,
+            discord_setup::discord_mode_status,
+            discord_setup::discord_mode_enable,
+            discord_setup::discord_mode_disable,
+            discord_setup::install_vbcable
         ])
         .setup(|app| {
             youtube::startup_maintenance(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running HikaSound desktop application");
+        .build(tauri::generate_context!())
+        .expect("error while building HikaSound desktop application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                discord_setup::restore_on_exit(app);
+            }
+        });
 }

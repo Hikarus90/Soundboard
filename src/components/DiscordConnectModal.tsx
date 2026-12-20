@@ -34,6 +34,7 @@ import { fetchAudioBlobBytes } from '../lib/soundboardService';
 import type { DiscordStatusResponse, SoundPad } from '../types/soundboard';
 import { tr, useI18n } from '../lib/i18n';
 import { isTauriApp, openWindowsSoundSettings } from '../lib/tauriBridge';
+import { DiscordAutoSetupCard } from './DiscordAutoSetupCard';
 
 const LEGACY_WEBHOOK_STORAGE_KEY = 'hikasound_discord_webhook_url';
 
@@ -715,6 +716,7 @@ export function DiscordConnectModal({
         <div className="p-6 space-y-6 overflow-y-auto">
           {activeTab === 'routing' && (
             <div className="space-y-6">
+              {isTauriApp() && <DiscordAutoSetupCard />}
               {routingError && (
                 <div className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
                   {routingError}

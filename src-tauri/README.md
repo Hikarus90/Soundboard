@@ -12,6 +12,8 @@ server** for YouTube clipping.
 | Cutting / MP3 | ffmpeg on the server | Pure Rust: Symphonia decodes AAC/MP3, LAME encodes MP3 (`src/audio.rs`) |
 | Recordings & local files | Uploaded to the server to be cut | Decoded in the web view, MP3-encoded in Rust (`clip_from_pcm`) |
 | Sounds in Discord calls | Virtual cable (VB-Cable) via `setSinkId` | Same, plus global hotkeys and VB-Cable detection |
+| Google sign-in | Firebase popup | System browser + loopback OAuth with PKCE (`src/google_auth.rs`), then Firebase `signInWithCredential`: same account and cloud data |
+| Discord setup | Manual VB-Cable install + manual Discord settings | One button (`src/discord_setup.rs`): installs VB-Cable (one UAC prompt), routes output + real mic to the cable, sets CABLE Output as the Windows default mic (restored on exit) |
 | Account, boards, community | Firebase | Firebase (unchanged) |
 
 ### Local media engine
@@ -48,8 +50,14 @@ cd src-tauri && cargo test --lib   # media engine tests
 
 - **Code signing**: installers are unsigned, so Windows SmartScreen warns on
   first launch. A code-signing certificate removes the warning.
-- **Google sign-in**: add `tauri.localhost` to Firebase Console →
-  Authentication → Settings → Authorized domains.
+- **Google sign-in**: needs an OAuth client of type *Desktop app* in the
+  Firebase project's Google Cloud project, passed to the build as the
+  `HIKASOUND_GOOGLE_CLIENT_ID` / `HIKASOUND_GOOGLE_CLIENT_SECRET` repository
+  secrets (see `GUIDA.md`, Parte A). The OAuth consent screen must be
+  published for users other than test users.
+- **Default microphone switch** uses the undocumented `IPolicyConfig` COM
+  interface (as SoundSwitch/NirCmd do). A signed virtual audio driver of our
+  own would remove the VB-Cable dependency at scale.
 - **Licences**: yt-dlp is Unlicense, QuickJS-NG is MIT, LAME is LGPL (linked
   statically: a public release must follow LGPL terms or link it dynamically),
   VB-Cable cannot be redistributed without a licence from VB-Audio.
