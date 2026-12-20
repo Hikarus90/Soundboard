@@ -41,6 +41,16 @@ import {
 import { PadIconSvg } from './PadIconSvg';
 import { base64ToUint8Array, triggerFileDownload } from '../lib/audioEngine';
 import { tr, useI18n } from '../lib/i18n';
+import {
+  desktopClipFromBlob,
+  desktopExtract,
+  desktopPreviewUrl,
+  desktopThumbnailDataUrl,
+  desktopWaveform,
+  desktopYouTubeInfo,
+  isDesktopApp,
+  onMediaToolsProgress,
+} from '../lib/localMedia';
 
 export type ClipperSourceTab = 'youtube' | 'record' | 'file';
 
@@ -206,6 +216,21 @@ export function YouTubeClipperModal({
   const [sourceTab, setSourceTab] = useState<ClipperSourceTab>(initialSourceTab);
   const [urlInput, setUrlInput] = useState('');
   const [loadingInfo, setLoadingInfo] = useState(false);
+  const [desktopStreamUrl, setDesktopStreamUrl] = useState('');
+  const [toolsMessage, setToolsMessage] = useState('');
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    void onMediaToolsProgress((msg) => setToolsMessage(msg)).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
   const [videoInfo, setVideoInfo] = useState<YouTubeVideoInfo | null>(null);
   const [loadError, setLoadError] = useState('');
 
@@ -311,7 +336,9 @@ export function YouTubeClipperModal({
     setExtractError('');
     try {
       const compressed = await compressImageUrlToDataUrl(
-        `/api/youtube/thumbnail/${encodeURIComponent(videoInfo.videoId)}`,
+        isDesktopApp()
+          ? await desktopThumbnailDataUrl(videoInfo.videoId)
+          : `/api/youtube/thumbnail/${encodeURIComponent(videoInfo.videoId)}`,
       );
       setImageDataUrl(compressed);
     } catch (err) {
@@ -602,6 +629,15 @@ export function YouTubeClipperModal({
     setLoadingWaveform(true);
     setWaveformError(false);
     try {
+      if (isDesktopApp()) {
+        const peaks = await desktopWaveform(videoId, wStart, wEnd, 120);
+        if (peaks.length > 0) {
+          setWaveformPeaks(peaks);
+        } else {
+          setWaveformError(true);
+        }
+        return;
+      }
       const res = await fetch(
         `/api/youtube/waveform/${encodeURIComponent(videoId)}?start=${wStart.toFixed(1)}&end=${wEnd.toFixed(1)}&bars=120`,
       );
@@ -642,14 +678,22 @@ export function YouTubeClipperModal({
     setThumbFailed(false);
 
     try {
-      const res = await fetch('/api/youtube/info', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: cleaned }),
-      });
-      const data = (await res.json()) as YouTubeVideoInfo & { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || tr('Impossibile caricare questo video YouTube.', 'Unable to load this YouTube video.'));
+      let data: YouTubeVideoInfo;
+      if (isDesktopApp()) {
+        const desktopInfo = await desktopYouTubeInfo(cleaned);
+        setDesktopStreamUrl(await desktopPreviewUrl(desktopInfo.localAudioPath));
+        data = desktopInfo;
+      } else {
+        const res = await fetch('/api/youtube/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: cleaned }),
+        });
+        const json = (await res.json()) as YouTubeVideoInfo & { error?: string };
+        if (!res.ok) {
+          throw new Error(json.error || tr('Impossibile caricare questo video YouTube.', 'Unable to load this YouTube video.'));
+        }
+        data = json;
       }
 
       setVideoInfo(data);
@@ -689,7 +733,9 @@ export function YouTubeClipperModal({
   const activeStreamUrl = isLocalSource
     ? localAudioUrl
     : videoInfo && videoInfo.hasAudioStream
-      ? `/api/youtube/stream/${encodeURIComponent(videoInfo.videoId)}`
+      ? isDesktopApp()
+        ? desktopStreamUrl
+        : `/api/youtube/stream/${encodeURIComponent(videoInfo.videoId)}`
       : '';
   const activeTotalDuration = isLocalSource
     ? localDurationSec
@@ -967,7 +1013,18 @@ export function YouTubeClipperModal({
     try {
       let data: ExtractedAudioResult & { error?: string };
 
-      if (isLocalSource && localAudioBlob) {
+      if (isDesktopApp() && isLocalSource && localAudioBlob) {
+        data = await desktopClipFromBlob({
+          blob: localAudioBlob,
+          startSec,
+          endSec,
+          fadeIn,
+          fadeOut,
+          title: localTitle || label.trim(),
+        });
+      } else if (isDesktopApp() && videoInfo) {
+        data = await desktopExtract({ videoId: videoInfo.videoId, startSec, endSec, fadeIn, fadeOut });
+      } else if (isLocalSource && localAudioBlob) {
         const rawBuf = await localAudioBlob.arrayBuffer();
         const audioBase64 = arrayBufferToBase64(rawBuf);
         const res = await fetch('/api/audio/trim', {
@@ -1184,7 +1241,7 @@ export function YouTubeClipperModal({
                 {loadingInfo ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    {t('Estrazione traccia...', 'Loading track...')}
+                    {toolsMessage || t('Estrazione traccia...', 'Loading track...')}
                   </>
                 ) : (
                   t('Carica Traccia', 'Load Track')

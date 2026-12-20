@@ -1,27 +1,58 @@
-# HikaSound Desktop (Tauri v2 · Windows)
+# HikaSound Desktop (Tauri v2)
 
-This directory contains the native Windows desktop wrapper for **HikaSound**.
+Native desktop client for HikaSound. The same React UI as the web version, plus
+a local media engine written in Rust, so the desktop app needs **no HikaSound
+server** for YouTube clipping.
 
-## Included features
-- Lightweight Windows installers (`.exe` NSIS & `.msi`) using WebView2
-- Native persistent audio routing config (`hikasound-desktop.json` inside `%APPDATA%`) that restores your saved output device (e.g. VB-Cable) even if Windows changes device IDs
-- System-wide global hotkeys while gaming (`Ctrl+Shift + key`, `Alt + key`, or `F1–F12` directly)
-- One-click launcher for Windows Sound settings (`ms-settings:sound`) and OS-level VB-Cable detection
+## How it works
 
-## Option 1 — Build `.exe` / `.msi` automatically via GitHub Actions (no Rust needed)
-1. Push this project to GitHub.
-2. On GitHub, create `.github/workflows/build-windows.yml` pasting the contents of `src-tauri/build-windows.yml.template` (this avoids needing the `workflows` OAuth scope during initial sync).
-3. Open **Actions → Build Windows Installer (Tauri) → Run workflow** (or push a tag like `v0.1.0`).
-4. Download `HikaSound-Windows-Installers` containing the `.exe` and `.msi` installers.
+| Feature | Web version | Desktop version |
+| --- | --- | --- |
+| YouTube audio | Server downloads it (often blocked by YouTube's anti-bot checks on cloud IPs) | The user's own PC downloads it with a private copy of [yt-dlp](https://github.com/yt-dlp/yt-dlp) (`src/youtube.rs`) |
+| Cutting / MP3 | ffmpeg on the server | Pure Rust: Symphonia decodes AAC/MP3, LAME encodes MP3 (`src/audio.rs`) |
+| Recordings & local files | Uploaded to the server to be cut | Decoded in the web view, MP3-encoded in Rust (`clip_from_pcm`) |
+| Sounds in Discord calls | Virtual cable (VB-Cable) via `setSinkId` | Same, plus global hotkeys and VB-Cable detection |
+| Account, boards, community | Firebase | Firebase (unchanged) |
 
-## Option 2 — Build locally on Windows
-Prerequisites: Node.js 22+, Rust (`rustup`), Visual Studio C++ Build Tools (Desktop development with C++), and WebView2 Runtime.
+### Local media engine
+
+- On first use the app downloads `yt-dlp` and `qjs` (QuickJS-NG, the small
+  JavaScript runtime YouTube now requires) from their official GitHub releases
+  into `%LOCALAPPDATA%\com.hikasound.desktop\bin`.
+- yt-dlp updates itself once a day, and once more whenever an extraction fails.
+- Audio-only tracks (AAC `m4a`) are cached in the app cache folder for 3 days,
+  so moving the selection and re-cutting is instant.
+- Frontend entry point: `src/lib/localMedia.ts`; it is used only when
+  `isTauriApp()` is true, so the web version keeps using the server routes.
+
+## Build the Windows installer on GitHub (no tools needed)
+
+The workflow `.github/workflows/build-windows.yml` builds `.exe` and `.msi`
+installers. It runs on every push to `main`, on `v*` tags, and manually from
+**Actions → Build Windows Installer (Tauri) → Run workflow**. The result is
+the `HikaSound-Windows-Installers` artifact on the run page.
+
+## Build locally
+
+Prerequisites: Node.js 22+, Rust (`rustup`), and on Windows the Visual Studio
+C++ Build Tools ("Desktop development with C++").
 
 ```bash
-npm install
-npm run tauri:dev    # live desktop preview
-npm run tauri:build  # produces .exe and .msi in src-tauri/target/release/bundle/
+npm ci
+npm run tauri:dev    # live desktop preview (starts the web dev server too)
+npm run tauri:build  # installers in src-tauri/target/release/bundle/
+cd src-tauri && cargo test --lib   # media engine tests
 ```
 
-## Notes on API routes
-For YouTube audio extraction and Discord bot uploads inside the standalone desktop binary, set `VITE_API_BASE_URL` to your deployed HikaSound server URL when running `npm run tauri:build`.
+## Notes for a public release
+
+- **Code signing**: installers are unsigned, so Windows SmartScreen warns on
+  first launch. A code-signing certificate removes the warning.
+- **Google sign-in**: add `tauri.localhost` to Firebase Console →
+  Authentication → Settings → Authorized domains.
+- **Licences**: yt-dlp is Unlicense, QuickJS-NG is MIT, LAME is LGPL (linked
+  statically: a public release must follow LGPL terms or link it dynamically),
+  VB-Cable cannot be redistributed without a licence from VB-Audio.
+- **YouTube Terms of Service** forbid downloading content outside their player.
+  Fine for a private tool among friends; a large public release, especially
+  through app stores, needs a legal check.

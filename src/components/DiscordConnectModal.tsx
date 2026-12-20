@@ -679,30 +679,35 @@ export function DiscordConnectModal({
               <Sparkles className="w-3.5 h-3.5" />
               {t('Setup Rapido', 'Quick Setup')}
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('account')}
-              className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'account'
-                  ? 'bg-[#5865F2] text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              {t('Server Discord (Bot)', 'Discord Server (Bot)')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('webhook')}
-              className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'webhook'
-                  ? 'bg-[#5865F2] text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
-              }`}
-            >
-              <Send className="w-3.5 h-3.5" />
-              {t('Invia in Canale', 'Send to Channel')}
-            </button>
+            {/* Bot upload and webhooks need the HikaSound web server: web version only. */}
+            {!isTauriApp() && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('account')}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                    activeTab === 'account'
+                      ? 'bg-[#5865F2] text-white'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {t('Server Discord (Bot)', 'Discord Server (Bot)')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('webhook')}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                    activeTab === 'webhook'
+                      ? 'bg-[#5865F2] text-white'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {t('Invia in Canale', 'Send to Channel')}
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -773,7 +778,7 @@ export function DiscordConnectModal({
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-[#1E222E] flex flex-wrap items-center gap-3 text-xs">
+                <div className={`pt-2 border-t border-[#1E222E] flex-wrap items-center gap-3 text-xs ${isTauriApp() ? 'hidden' : 'flex'}`}>
                   <span className="text-zinc-400">
                     {t('Oppure invia direttamente online:', 'Or send directly online:')}
                   </span>

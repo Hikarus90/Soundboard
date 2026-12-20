@@ -1,3 +1,6 @@
+mod audio;
+mod youtube;
+
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -146,8 +149,17 @@ pub fn run() {
             load_desktop_config,
             save_desktop_config,
             open_windows_sound_settings,
-            detect_windows_vbcable
+            detect_windows_vbcable,
+            youtube::yt_info,
+            youtube::yt_waveform,
+            youtube::yt_extract,
+            youtube::yt_thumbnail,
+            youtube::clip_from_pcm
         ])
+        .setup(|app| {
+            youtube::startup_maintenance(app.handle().clone());
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running HikaSound desktop application");
 }

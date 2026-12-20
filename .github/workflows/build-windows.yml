@@ -1,17 +1,27 @@
 name: Build Windows Installer (Tauri)
 
+# Builds the HikaSound Windows installer (.exe) on GitHub's servers.
+# Start it by hand from the Actions tab ("Run workflow"); it also runs on
+# every push to main and on version tags such as v0.2.0.
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
 permissions:
   contents: read
 
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,12 +30,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Rust tests
+        working-directory: src-tauri
+        run: cargo test --lib
 
       - name: Build Tauri Windows installers (.exe & .msi)
         run: npm run tauri:build
@@ -34,6 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HikaSound-Windows-Installers
+          if-no-files-found: error
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
