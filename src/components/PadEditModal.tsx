@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Download, ImagePlus, Loader2, Trash2, X } from 'lucide-react';
+import { Download, ImagePlus, Loader2, Sticker, Trash2, X } from 'lucide-react';
+import { WhatsAppStickerModal } from './WhatsAppStickerModal';
 import {
   normalizeTags,
   PAD_COLOR_STYLES,
@@ -73,6 +74,7 @@ export function PadEditModal({
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
   const [error, setError] = useState('');
 
   const handleImageSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -538,7 +540,7 @@ export function PadEditModal({
 
           {/* Footer actions */}
           <div className="pt-3 border-t border-[#222734] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleDownload}
@@ -547,6 +549,15 @@ export function PadEditModal({
               >
                 {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 {t('Scarica MP3', 'Download MP3')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setStickerOpen(true)}
+                className="h-10 px-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-xs font-medium text-emerald-200 hover:text-white hover:border-emerald-400 inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sticker className="w-3.5 h-3.5" />
+                {t('Sticker WhatsApp', 'WhatsApp sticker')}
               </button>
 
               {!confirmDelete ? (
@@ -591,6 +602,7 @@ export function PadEditModal({
           </div>
         </form>
       </div>
+      {stickerOpen && <WhatsAppStickerModal pad={pad} onClose={() => setStickerOpen(false)} />}
     </div>
   );
 }
