@@ -122,6 +122,8 @@ il microfono di Windows torna com'era; quando lo riapri, si ricollega da solo.
 2. **Dispositivo di ingresso**: deve essere **Default** (Predefinito).
 3. **Soppressione del rumore**: scegli **Nessuno** (altrimenti Discord
    cancella i suoni pensando che siano rumore).
+4. Lascia **attivi** "Cancellazione dell'eco" e "Determina automaticamente
+   la sensibilità di ingresso".
 
 ---
 
@@ -171,6 +173,7 @@ propone l'aggiornamento. Tu non devi fare niente.
 | Compare "Google non ha verificato questa app" | È normale in modalità Test: clicca **Continua**. |
 | Dopo l'accesso compare un errore con "API key" o "referer" | Scrivimelo in chat con il testo esatto. |
 | Gli amici non sentono nulla | Controlla la Parte B4. Poi in HikaSound premi **Disattiva** e di nuovo **Configura Discord automaticamente**. |
+| Gli amici sentono la voce a scatti, metallica o in ritardo | Aggiorna HikaSound all'ultima versione. In HikaSound → Collega Discord → Regolazioni audio, lascia spento il "Noise Gate". In Discord controlla la Parte B4. |
 | Sento un'eco | In Discord il dispositivo di uscita deve essere le tue cuffie, non "CABLE". |
 | "Il cavo virtuale non è ancora visibile" | Riavvia il PC e premi di nuovo il pulsante. |
 | Il microfono non funziona in altri programmi dopo un crash | Riapri HikaSound e chiudilo: rimette a posto il microfono di Windows. |

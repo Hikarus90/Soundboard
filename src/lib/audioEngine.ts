@@ -75,11 +75,17 @@ export interface RoutingConfig {
 
 /**
  * How the Discord bus reaches the virtual cable:
- * - "context": a second AudioContext with setSinkId (Chromium 110+), most reliable;
+ * - "direct": the main AudioContext itself plays into the cable (setSinkId on
+ *   the context). Voice and sounds reach Discord without any bridge, so no
+ *   extra buffering, drift or crackles; local monitoring goes through a bridge
+ *   instead, where a few milliseconds don't matter (Chromium 110+);
+ * - "context": a second AudioContext with setSinkId, fed through a MediaStream;
  * - "element": an <audio> element with setSinkId (older browsers).
  */
-export type RoutingStrategy = 'context' | 'element';
+export type RoutingStrategy = 'direct' | 'context' | 'element';
 const ROUTING_STRATEGY_KEY = 'hikasound_routing_strategy';
+/** One-time switch of existing installs to the low-latency voice settings. */
+const VOICE_QUALITY_MIGRATION_KEY = 'hikasound_voice_quality_v2';
 
 function contextSinkSupported(): boolean {
   return typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
@@ -88,11 +94,11 @@ function contextSinkSupported(): boolean {
 function readRoutingStrategy(): RoutingStrategy {
   try {
     const raw = localStorage.getItem(ROUTING_STRATEGY_KEY);
-    if (raw === 'element' || (raw === 'context' && contextSinkSupported())) return raw;
+    if (raw === 'element' || ((raw === 'context' || raw === 'direct') && contextSinkSupported())) return raw;
   } catch {
     // ignore
   }
-  return contextSinkSupported() ? 'context' : 'element';
+  return contextSinkSupported() ? 'direct' : 'element';
 }
 
 type SinkAudioElement = HTMLAudioElement & {
@@ -118,6 +124,11 @@ class SoundboardAudioEngine {
   private mixSamples = new Uint8Array(256);
   private streamDest: MediaStreamAudioDestinationNode | null = null;
   private sinkAudioEl: SinkAudioElement | null = null;
+  /** "direct" strategy: the context plays into the cable, this carries monitoring. */
+  private directActive = false;
+  private gateMigratedNow = false;
+  private monitorDest: MediaStreamAudioDestinationNode | null = null;
+  private monitorEl: HTMLAudioElement | null = null;
   /** Second AudioContext whose output device is the virtual cable ("context" strategy). */
   private sinkCtx: AudioContext | null = null;
   private sinkBridge: MediaStreamAudioSourceNode | null = null;
@@ -179,6 +190,17 @@ class SoundboardAudioEngine {
         const parsed = Number(rawMicVol);
         if (Number.isFinite(parsed)) {
           this.micVolume = Math.max(0, Math.min(1.5, parsed));
+        }
+      }
+      if (!localStorage.getItem(VOICE_QUALITY_MIGRATION_KEY)) {
+        // Older versions sent the voice through a second audio context (it can
+        // drift and lag) and chopped it with a gate; Discord does its own gating.
+        localStorage.setItem(VOICE_QUALITY_MIGRATION_KEY, '1');
+        localStorage.setItem(MIC_GATE_ENABLED_KEY, 'false');
+        this.gateMigratedNow = true;
+        if (localStorage.getItem(ROUTING_STRATEGY_KEY) === 'context' && contextSinkSupported()) {
+          localStorage.setItem(ROUTING_STRATEGY_KEY, 'direct');
+          this.routingStrategy = 'direct';
         }
       }
       const rawGateEnabled = localStorage.getItem(MIC_GATE_ENABLED_KEY);
@@ -333,15 +355,19 @@ class SoundboardAudioEngine {
         await this.ctx.resume().catch(() => {});
       }
 
-      if (!this.streamDest) {
-        this.streamDest = this.ctx.createMediaStreamDestination();
-        this.discordBus.connect(this.streamDest);
-      }
-
-      if (this.routingStrategy === 'context' && contextSinkSupported()) {
-        await this.attachViaContext(deviceId);
+      if (this.routingStrategy === 'direct' && contextSinkSupported()) {
+        await this.attachDirect(deviceId);
       } else {
-        await this.attachViaElement(deviceId);
+        await this.undoDirect();
+        if (!this.streamDest) {
+          this.streamDest = this.ctx.createMediaStreamDestination();
+          this.discordBus.connect(this.streamDest);
+        }
+        if (this.routingStrategy === 'context' && contextSinkSupported()) {
+          await this.attachViaContext(deviceId);
+        } else {
+          await this.attachViaElement(deviceId);
+        }
       }
 
       if (!this.outputDeviceLabel) {
@@ -372,6 +398,87 @@ class SoundboardAudioEngine {
       this.updateMonitorGain();
       this.notify();
     }
+  }
+
+  /** Plays the whole Discord mix from the main context straight into the cable. */
+  private async attachDirect(deviceId: string): Promise<void> {
+    const ctx = this.ctx!;
+    // Stop the bridged outputs of the other strategies.
+    if (this.sinkAudioEl) {
+      this.sinkAudioEl.pause();
+      this.sinkAudioEl.srcObject = null;
+    }
+    if (this.sinkBridge) {
+      this.sinkBridge.disconnect();
+      this.sinkBridge = null;
+    }
+    if (this.sinkCtx) {
+      void this.sinkCtx.close().catch(() => {});
+      this.sinkCtx = null;
+    }
+    if (this.streamDest && this.discordBus) {
+      try {
+        this.discordBus.disconnect(this.streamDest);
+      } catch {
+        // not connected
+      }
+      this.streamDest = null;
+    }
+
+    await (ctx as AudioContext & { setSinkId: (id: string) => Promise<void> }).setSinkId(deviceId);
+
+    if (!this.directActive) {
+      // Local monitoring (sounds only, never the mic) moves to a bridge on the default output.
+      this.monitorDest = ctx.createMediaStreamDestination();
+      try {
+        this.monitorGain!.disconnect(ctx.destination);
+      } catch {
+        // not connected
+      }
+      this.monitorGain!.connect(this.monitorDest);
+      this.discordBus!.connect(ctx.destination);
+      this.directActive = true;
+    }
+    if (!this.monitorEl) {
+      const el = document.createElement('audio');
+      el.autoplay = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('aria-hidden', 'true');
+      el.style.display = 'none';
+      document.body?.appendChild(el);
+      this.monitorEl = el;
+    }
+    if (this.monitorEl.srcObject !== this.monitorDest!.stream) {
+      this.monitorEl.srcObject = this.monitorDest!.stream;
+    }
+    await this.monitorEl.play().catch(() => {});
+    await ctx.resume().catch(() => {});
+  }
+
+  /** Puts the main context back on the default output (leaving "direct"). */
+  private async undoDirect(): Promise<void> {
+    if (!this.directActive || !this.ctx) return;
+    const ctx = this.ctx;
+    this.directActive = false;
+    try {
+      this.discordBus?.disconnect(ctx.destination);
+    } catch {
+      // not connected
+    }
+    if (this.monitorDest) {
+      try {
+        this.monitorGain?.disconnect(this.monitorDest);
+      } catch {
+        // not connected
+      }
+      this.monitorDest = null;
+    }
+    this.monitorGain?.connect(ctx.destination);
+    if (this.monitorEl) {
+      this.monitorEl.pause();
+      this.monitorEl.srcObject = null;
+    }
+    await (ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> }).setSinkId?.('').catch(() => {});
   }
 
   private async attachViaElement(deviceId: string): Promise<void> {
@@ -414,6 +521,7 @@ class SoundboardAudioEngine {
   }
 
   private detachSinkOutputs(): void {
+    void this.undoDirect();
     if (this.sinkAudioEl) {
       this.sinkAudioEl.pause();
       this.sinkAudioEl.srcObject = null;
@@ -434,12 +542,12 @@ class SoundboardAudioEngine {
 
   /** Strategies worth trying on this browser, preferred first. */
   getAvailableRoutingStrategies(): RoutingStrategy[] {
-    return contextSinkSupported() ? ['context', 'element'] : ['element'];
+    return contextSinkSupported() ? ['direct', 'context', 'element'] : ['element'];
   }
 
   /** Switches strategy and re-attaches the current output device. */
   async setRoutingStrategy(strategy: RoutingStrategy): Promise<void> {
-    this.routingStrategy = strategy === 'context' && !contextSinkSupported() ? 'element' : strategy;
+    this.routingStrategy = strategy !== 'element' && !contextSinkSupported() ? 'element' : strategy;
     try {
       localStorage.setItem(ROUTING_STRATEGY_KEY, this.routingStrategy);
     } catch {
@@ -607,7 +715,9 @@ class SoundboardAudioEngine {
         if (typeof saved.micVolume === 'number' && Number.isFinite(saved.micVolume)) {
           this.micVolume = Math.max(0, Math.min(1.5, saved.micVolume));
         }
-        if (typeof saved.micGateEnabled === 'boolean') this.micGateEnabled = saved.micGateEnabled;
+        if (typeof saved.micGateEnabled === 'boolean' && !this.gateMigratedNow) {
+          this.micGateEnabled = saved.micGateEnabled;
+        }
         if (typeof saved.micGateThresholdDb === 'number' && Number.isFinite(saved.micGateThresholdDb)) {
           this.micGateThresholdDb = Math.max(-65, Math.min(-20, saved.micGateThresholdDb));
         }
@@ -850,10 +960,15 @@ class SoundboardAudioEngine {
 
     try {
       const ctx = await this.ensureContextReady();
+      // The voice goes to Discord, which runs its own echo cancellation, noise
+      // suppression and gain control. Doing them here too (with the browser's
+      // echo canceller watching the wrong output device) makes the voice
+      // warble, drop syllables and pump. Send it clean instead.
       const audioConstraints: MediaTrackConstraints = {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 1,
       };
       if (nextDeviceId) {
         audioConstraints.deviceId = { exact: nextDeviceId };

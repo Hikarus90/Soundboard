@@ -197,8 +197,8 @@ export function DiscordAutoSetupCard() {
           </p>
           <p>
             {t(
-              '⚙️ Impostazioni utente → Voce e video → Dispositivo di ingresso: "Default". Soppressione del rumore: "Nessuno" (altrimenti Discord taglia i suoni).',
-              '⚙️ User Settings → Voice & Video → Input Device: "Default". Noise Suppression: "None" (otherwise Discord cuts the sounds).',
+              '⚙️ Impostazioni utente → Voce e video → Dispositivo di ingresso: "Default". Soppressione del rumore: "Nessuno" (altrimenti Discord taglia i suoni). Lascia attivi "Cancellazione dell’eco" e "Determina automaticamente la sensibilità di ingresso".',
+              '⚙️ User Settings → Voice & Video → Input Device: "Default". Noise Suppression: "None" (otherwise Discord cuts the sounds). Keep "Echo Cancellation" and "Automatically determine input sensitivity" on.',
             )}
           </p>
         </div>
